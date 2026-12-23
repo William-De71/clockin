@@ -1,0 +1,35 @@
+# Clockin : suivi du temps de travail. Réseau local uniquement.
+services:
+  clockin:
+    # Image construite ici (build) ; ou image publiée, avec dans .env :
+    # CLOCKIN_IMAGE=ghcr.io/<propriétaire>/clockin:latest
+    build: .
+    image: ${CLOCKIN_IMAGE:-clockin:local}
+    container_name: clockin
+    restart: unless-stopped
+    ports:
+      - "${CLOCKIN_PORT:-3004}:3000"
+    volumes:
+      # Base SQLite (clockin.db) et sauvegardes automatiques (sauvegardes/).
+      - ./data:/data:Z  # :Z = étiquette SELinux (Fedora)
+      # Copie externe des sauvegardes (NAS, disque USB…) : décommenter, mettre
+      # à gauche le dossier du serveur, et BACKUP_COPY_DIR=/copie dans .env.
+      # Pas de :Z sur un partage réseau (voir le README).
+      # - /mnt/nas/clockin:/copie
+    environment:
+      APP_PASSWORD: "${APP_PASSWORD:?definissez APP_PASSWORD dans .env}"
+      ALLOWED_NETWORKS: "${ALLOWED_NETWORKS:-}"
+      # HTTPS local : adresse(s) fixe(s) du serveur ; certificats dans data/tls
+      TLS_HOSTS: "${TLS_HOSTS:-}"
+      # Sauvegardes quotidiennes gardées dans data/sauvegardes (0 = désactivé)
+      BACKUP_KEEP: "${BACKUP_KEEP:-30}"
+      BACKUP_COPY_DIR: "${BACKUP_COPY_DIR:-}"
+      BACKUP_COPY_KEEP: "${BACKUP_COPY_KEEP:-90}"
+      TZ: "${TZ:-Europe/Paris}"
+      # Taille maximale d'un tableur importé
+      BODY_SIZE_LIMIT: "10M"
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp

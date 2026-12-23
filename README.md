@@ -1,0 +1,136 @@
+# Clockin
+
+**Le suivi de ton temps de travail, hébergé chez toi.** Heures, télétravail,
+congés, tickets restaurant et trajets, depuis le PC ou le téléphone, **sur le
+réseau local uniquement** : aucune donnée ne sort de la maison.
+
+![Le mois, semaine par semaine](docs/images/mois.webp)
+
+## Captures
+
+Données fictives (voir « Essayer avec des données de démonstration »).
+
+| Ma journée | Année (thème sombre) |
+|---|---|
+| ![Saisie de la journée](docs/images/accueil.webp) | ![Bilan de l'année](docs/images/annee.webp) |
+
+Sur le téléphone :
+
+<p>
+  <img src="docs/images/accueil-mobile.webp" alt="Ma journée sur téléphone" width="190">
+  <img src="docs/images/mois-mobile.webp" alt="Mois sur téléphone, thème sombre" width="190">
+  <img src="docs/images/jour-mobile.webp" alt="Modification d'un jour sur téléphone" width="190">
+  <img src="docs/images/annee-mobile.webp" alt="Année sur téléphone, thème sombre" width="190">
+</p>
+
+## Démarrer
+
+Il faut Docker avec Docker Compose (image amd64 et arm64).
+
+```bash
+git clone <adresse-du-dépôt> clockin && cd clockin
+cp .env.example .env      # puis choisir APP_PASSWORD
+docker compose up -d --build
+```
+
+Ouvre `http://<ip-du-serveur>:3004`, puis importe ton tableur LibreOffice (.ods)
+ou ajoute tes lieux de travail à la main. La même commande `docker compose up`
+sert à mettre à jour après une modification du code.
+
+**Sans construire l'image** : `compose.yaml` et `.env` suffisent. Mets dans `.env`
+`CLOCKIN_IMAGE=ghcr.io/<propriétaire>/clockin:latest`, puis lance
+`docker compose pull && docker compose up -d`.
+
+### Essayer avec des données de démonstration
+
+```bash
+npm ci && npm run build
+DATABASE_PATH=data/demo.db PORT=3010 node server.js   # crée la base, puis Ctrl+C
+node scripts/demo-data.mjs data/demo.db
+DATABASE_PATH=data/demo.db PORT=3010 node server.js   # http://localhost:3010
+```
+
+### Format du tableur
+
+Une ligne par jour, avec une vraie date et les colonnes « Date », « Lieu travail »,
+« Statut » (Congés, Férié, Absent, Fermé), « Matin » et « Après midi » (début et
+fin côte à côte). « Total (HH:MM) », « Ticket restaurant » et « Trajet » sont
+facultatives : elles servent à déduire les réglages de chaque lieu.
+
+## Les pages
+
+- **Accueil** : la journée en cours. « Pointer maintenant » note l'heure dans le
+  prochain champ libre et enregistre ; « Horaires habituels » remplit tout.
+  Les jours oubliés des 60 derniers jours sont rappelés.
+- **Mois** : indicateurs, détail par semaine, export CSV. « Remplir une période »
+  pose des congés ou du télétravail sur plusieurs jours.
+- **Année** : totaux, graphique, répartition par lieu, tableau des douze mois.
+- **Réglages** : lieux, règles de calcul, import, sauvegardes, HTTPS.
+
+## Règles de calcul
+
+| Élément | Règle |
+|---|---|
+| Durée | matin + après-midi ; durée par défaut du lieu si aucun horaire (télétravail) ; une durée imposée l'emporte |
+| Ticket restaurant | lieu qui y donne droit et durée ≥ seuil (5 h par défaut) |
+| Trajet | un aller et un retour par jour, saisi avec ou sans horaires ; « je dors sur place » : un seul aller-retour pour des jours qui se suivent |
+| Week-end | ni ticket ni trajet, sauf réglage contraire |
+| Jours théoriques | lundi à vendredi, moins les fériés (France métropolitaine) |
+| Jour férié | posé tout seul si le jour est vide ; s'il est travaillé, il compte comme un jour normal |
+
+Les totaux sont recalculés à chaque affichage. Pour un changement (nouvelle
+distance, nouvelle durée de télétravail), choisis « À partir du » dans la fiche du
+lieu : les jours d'avant gardent les anciennes valeurs.
+
+## Sauvegardes
+
+Une copie de la base par jour dans `data/sauvegardes` (`BACKUP_KEEP`, 30 par
+défaut), téléchargeable depuis les réglages.
+
+**Copie sur un NAS** : monte un dossier sur `/copie` dans `compose.yaml`, mets
+`BACKUP_COPY_DIR=/copie` dans `.env`, et crée dans ce dossier un fichier vide
+`.clockin-copie` (il prouve que le NAS est bien monté).
+
+**Restaurer** :
+
+```bash
+docker compose down
+rm -f data/clockin.db-wal data/clockin.db-shm
+cp data/sauvegardes/<sauvegarde>.db data/clockin.db
+docker compose up -d
+```
+
+## Sécurité
+
+Filtre réseau (`ALLOWED_NETWORKS`), mot de passe (`APP_PASSWORD`), HTTPS local
+facultatif (`TLS_HOSTS`, certificat à installer depuis `/certificat`), conteneur
+non root en lecture seule. N'ouvre pas le port sur ta box.
+
+## Développement
+
+```bash
+npm install
+npm run dev                                   # http://localhost:5173
+npm run check && npm test                     # types et règles de calcul
+npm run build && bash scripts/smoke-test.sh   # essai de démarrage HTTP et HTTPS
+npx drizzle-kit generate                      # après un changement du schéma
+```
+
+SvelteKit 3, Tailwind CSS 4, SQLite (better-sqlite3, Drizzle). Règles de calcul
+dans `src/lib/calc.ts`, import dans `src/lib/server/import/ods.ts`.
+
+### Intégration continue et versions
+
+| Workflow | Quand | Ce qu'il fait |
+|---|---|---|
+| `ci.yml` | push sur `main`, pull request | types, règles de calcul, essai de démarrage, image Docker |
+| `docker.yml` | push sur `main`, tag `v*` | publie `ghcr.io/<propriétaire>/clockin` (amd64 et arm64) |
+| `release.yml` | tag `v*` | crée la release GitHub |
+
+Pour une version, le tag (`v1.0.0`) doit correspondre à `version` dans
+`package.json`. Au premier envoi, l'image est privée : elle se rend publique dans
+les réglages du paquet sur GitHub.
+
+## Licence
+
+[MIT](LICENSE) © 2026 WiSaMaDe

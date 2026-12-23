@@ -1,0 +1,134 @@
+// Règles de calcul d'une journée, reprises du tableur d'origine :
+//  - durée : matin + après-midi ; un lieu à durée fixe (télétravail) compte sa
+//    durée si aucun horaire n'est saisi ; une durée saisie à la main l'emporte ;
+//  - ticket restaurant : lieu qui y donne droit et durée au moins égale au seuil ;
+//  - trajet : un aller et un retour par jour travaillé sur place. Sur un lieu où
+//    l'on reste dormir, l'aller ne compte que le premier jour, le retour le dernier ;
+//  - ni ticket ni trajet le week-end, sauf réglage contraire.
+// Utilisé par le serveur et, pour l'aperçu en direct, par le formulaire.
+import type { Status } from './constants.ts';
+import { isWeekend } from './format.ts';
+import { holidayName } from './holidays.ts';
+
+export type Place = {
+	id: number;
+	name: string;
+	color: string;
+	remote: boolean;
+	fixedMinutes: number | null;
+	kmOneWay: number;
+	stayOnSite: boolean;
+	voucher: boolean;
+	archived: boolean;
+};
+
+export type Hours = { amStart: number | null; amEnd: number | null; pmStart: number | null; pmEnd: number | null };
+
+export type DayEntry = Hours & {
+	date: string;
+	placeId: number | null;
+	status: Status | null;
+	overrideMinutes: number | null;
+	note: string;
+};
+
+export type Rules = Hours & { voucherMinutes: number; weekendCounts: boolean };
+
+export const DEFAULT_RULES: Rules = { voucherMinutes: 300, weekendCounts: false, amStart: 480, amEnd: 720, pmStart: 780, pmEnd: 1020 };
+
+/** Durée entre deux heures ; passe minuit si la fin est avant le début. */
+export const span = (start: number | null, end: number | null) => (start === null || end === null ? 0 : (end - start + 1440) % 1440);
+
+const hasHours = (h: Hours) => h.amStart !== null || h.amEnd !== null || h.pmStart !== null || h.pmEnd !== null;
+
+export function dayMinutes(entry: Hours & { overrideMinutes: number | null }, place: Pick<Place, 'fixedMinutes'> | null) {
+	if (!place) return 0;
+	if (entry.overrideMinutes !== null) return entry.overrideMinutes;
+	if (!hasHours(entry) && place.fixedMinutes !== null) return place.fixedMinutes;
+	return span(entry.amStart, entry.amEnd) + span(entry.pmStart, entry.pmEnd);
+}
+
+export type DayView = DayEntry & {
+	weekend: boolean;
+	holiday: string | null;
+	/** Statut saisi, ou « férié » quand un jour férié est resté vide */
+	effectiveStatus: Status | null;
+	place: Place | null;
+	minutes: number;
+	voucher: boolean;
+	kmOut: number;
+	kmBack: number;
+	/** Allers-retours (0,5 pour un aller ou un retour seul) */
+	trips: number;
+	filled: boolean;
+};
+
+export function viewDay(
+	date: string,
+	entry: DayEntry | undefined,
+	place: Place | null,
+	previousPlaceId: number | null,
+	nextPlaceId: number | null,
+	rules: Rules
+): DayView {
+	const weekend = isWeekend(date);
+	const holiday = holidayName(date);
+	const minutes = entry ? dayMinutes(entry, place) : 0;
+	const counts = place !== null && (!weekend || rules.weekendCounts);
+	const travels = counts && place.kmOneWay > 0;
+	const out = travels && !(place.stayOnSite && previousPlaceId === place.id);
+	const back = travels && !(place.stayOnSite && nextPlaceId === place.id);
+	return {
+		date,
+		placeId: entry?.placeId ?? null,
+		status: entry?.status ?? null,
+		amStart: entry?.amStart ?? null,
+		amEnd: entry?.amEnd ?? null,
+		pmStart: entry?.pmStart ?? null,
+		pmEnd: entry?.pmEnd ?? null,
+		overrideMinutes: entry?.overrideMinutes ?? null,
+		note: entry?.note ?? '',
+		weekend,
+		holiday,
+		effectiveStatus: entry?.status ?? (!place && holiday ? 'ferie' : null),
+		place,
+		minutes,
+		voucher: counts && place.voucher && minutes >= rules.voucherMinutes,
+		kmOut: out ? place.kmOneWay : 0,
+		kmBack: back ? place.kmOneWay : 0,
+		trips: (Number(out) + Number(back)) / 2,
+		filled: Boolean(entry && (entry.placeId || entry.status))
+	};
+}
+
+export type Summary = {
+	theoretical: number;
+	worked: number;
+	remote: number;
+	leave: number;
+	absent: number;
+	minutes: number;
+	vouchers: number;
+	trips: number;
+	km: number;
+};
+
+export function summarize(days: DayView[]): Summary {
+	const s: Summary = { theoretical: 0, worked: 0, remote: 0, leave: 0, absent: 0, minutes: 0, vouchers: 0, trips: 0, km: 0 };
+	for (const d of days) {
+		if (!d.weekend && d.effectiveStatus !== 'ferie') s.theoretical++;
+		if (d.minutes > 0) s.worked++;
+		if (d.place?.remote) s.remote++;
+		if (d.status === 'conges') s.leave++;
+		if (d.status === 'absent') s.absent++;
+		if (d.voucher) s.vouchers++;
+		s.minutes += d.minutes;
+		s.trips += d.trips;
+		s.km += d.kmOut + d.kmBack;
+	}
+	return s;
+}
+
+/** Jour ouvré passé dont la saisie manque, ou lieu saisi sans aucune durée. */
+export const isMissing = (d: DayView, since: string | null, today: string) =>
+	since !== null && d.date >= since && d.date <= today && !d.effectiveStatus && (d.place ? d.minutes === 0 : !d.weekend);
