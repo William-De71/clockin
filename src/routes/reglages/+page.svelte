@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronRight, DatabaseBackup, FileUp, LockKeyhole, MapPin, SlidersHorizontal } from '@lucide/svelte';
+	import { ChevronRight, CloudDownload, DatabaseBackup, FileUp, LockKeyhole, MapPin, SlidersHorizontal } from '@lucide/svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 
 	const ITEMS = [
@@ -7,7 +7,8 @@
 		{ href: '/reglages/regles', icon: SlidersHorizontal, title: 'Règles de calcul', text: 'Horaires habituels, seuil du ticket restaurant, week-ends' },
 		{ href: '/import', icon: FileUp, title: 'Importer un tableur', text: 'Reprendre un suivi LibreOffice (.ods)' },
 		{ href: '/reglages/sauvegarde', icon: DatabaseBackup, title: 'Sauvegarde et export', text: 'Sauvegardes automatiques de la base, export CSV' },
-		{ href: '/certificat', icon: LockKeyhole, title: 'Connexion sécurisée (HTTPS)', text: 'Certificat à installer sur le téléphone et le PC' }
+		{ href: '/certificat', icon: LockKeyhole, title: 'Connexion sécurisée (HTTPS)', text: 'Certificat à installer sur le téléphone et le PC' },
+		{ href: '/reglages/mises-a-jour', icon: CloudDownload, title: 'Mises à jour', text: 'Version installée, nouvelle version de Clockin' }
 	];
 </script>
 

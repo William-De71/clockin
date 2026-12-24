@@ -41,6 +41,28 @@ sert à mettre à jour après une modification du code.
 `CLOCKIN_IMAGE=ghcr.io/<propriétaire>/clockin:latest`, puis lance
 `docker compose pull && docker compose up -d`.
 
+### Mettre à jour
+
+Le serveur demande à GitHub, toutes les 6 heures, le numéro de la dernière version
+(aucune donnée n'est envoyée). Une nouvelle version est signalée dans le menu, et
+**Réglages › Mises à jour** permet de vérifier tout de suite. Sur le serveur :
+`docker compose pull && docker compose up -d`.
+
+Pour avoir le bouton **Mettre à jour maintenant**, active
+[Watchtower](https://github.com/nicholas-fedor/watchtower) dans `.env`, puis relance
+`docker compose up -d` :
+
+```bash
+CLOCKIN_IMAGE=ghcr.io/<propriétaire>/clockin:latest
+COMPOSE_PROFILES=updater
+WATCHTOWER_TOKEN=<jeton>      # openssl rand -hex 32
+```
+
+La base est sauvegardée avant chaque mise à jour. Watchtower a accès à Docker, donc
+à tout le serveur : il n'est joignable que par Clockin, n'agit qu'à sa demande et
+seulement sur lui. Le bouton demande une étiquette qui suit les versions (`latest`,
+`1`), pas `1.0.0`, et une image publique.
+
 ### Essayer avec des données de démonstration
 
 ```bash
@@ -65,7 +87,7 @@ facultatives : elles servent à déduire les réglages de chaque lieu.
 - **Mois** : indicateurs, détail par semaine, export CSV. « Remplir une période »
   pose des congés ou du télétravail sur plusieurs jours.
 - **Année** : totaux, graphique, répartition par lieu, tableau des douze mois.
-- **Réglages** : lieux, règles de calcul, import, sauvegardes, HTTPS.
+- **Réglages** : lieux, règles de calcul, import, sauvegardes, HTTPS, mises à jour.
 
 ## Règles de calcul
 
