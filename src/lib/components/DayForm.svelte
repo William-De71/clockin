@@ -1,8 +1,8 @@
 <script lang="ts">
 	// Saisie d'une journée : un lieu ou un statut, les horaires, avec le total en direct.
-	import { Check, Clock, Eraser, Wand2 } from '@lucide/svelte';
+	import { Check, Eraser, Wand2 } from '@lucide/svelte';
 	import { dayMinutes, type DayView, type Place, type Rules } from '#lib/calc.ts';
-	import { STATUS_COLORS, STATUS_LABELS, STATUSES } from '#lib/constants.ts';
+	import { HALF_STATUSES, STATUS_COLORS, STATUS_LABELS, STATUSES, type HalfStatus } from '#lib/constants.ts';
 	import { enhanced } from '#lib/forms.ts';
 	import { formatDecimal, formatDuration, parseTime, toTime } from '#lib/format.ts';
 
@@ -10,9 +10,8 @@
 		day,
 		places,
 		rules,
-		isToday = false,
 		back
-	}: { day: DayView; places: Place[]; rules: Rules; isToday?: boolean; back: string } = $props();
+	}: { day: DayView; places: Place[]; rules: Rules; back: string } = $props();
 
 	// Repartent de la valeur enregistrée quand la journée affichée change
 	let choice = $derived(day.placeId ? `lieu:${day.placeId}` : day.status ? `statut:${day.status}` : '');
@@ -21,16 +20,15 @@
 	let pmStart = $derived(toTime(day.pmStart));
 	let pmEnd = $derived(toTime(day.pmEnd));
 	let override = $derived(toTime(day.overrideMinutes));
+	let half = $derived<HalfStatus | ''>(day.half ?? '');
 	let pending = $state(false);
 	// Gérée ici : le formulaire sert aussi sur l'accueil, qui ne reçoit pas le résultat de /jour
 	let error = $state<{ field?: string; message?: string } | null>(null);
-	let formEl = $state<HTMLFormElement>();
 
 	const place = $derived(places.find((p) => choice === `lieu:${p.id}`) ?? null);
 	const hours = $derived({ amStart: parseTime(amStart), amEnd: parseTime(amEnd), pmStart: parseTime(pmStart), pmEnd: parseTime(pmEnd) });
 	const empty = $derived(!amStart && !amEnd && !pmStart && !pmEnd);
-	const minutes = $derived(dayMinutes({ ...hours, overrideMinutes: parseTime(override) }, place));
-	const complete = $derived(Boolean(amStart && amEnd && pmStart && pmEnd));
+	const minutes = $derived(dayMinutes({ ...hours, overrideMinutes: parseTime(override), half: half || null }, place));
 
 	function usual() {
 		amStart = toTime(rules.amStart);
@@ -38,24 +36,9 @@
 		pmStart = toTime(rules.pmStart);
 		pmEnd = toTime(rules.pmEnd);
 	}
-
-	/** Note l'heure actuelle dans le premier champ libre, puis enregistre. */
-	function clock() {
-		const d = new Date();
-		const now = toTime(d.getHours() * 60 + d.getMinutes());
-		if (!amStart && !pmStart) {
-			if (d.getHours() < 12) amStart = now;
-			else pmStart = now;
-		} else if (amStart && !amEnd && !pmStart) amEnd = now;
-		else if (!pmStart) pmStart = now;
-		else pmEnd = now;
-		// Attend que les champs soient à jour avant l'envoi
-		setTimeout(() => formEl?.requestSubmit());
-	}
 </script>
 
 <form
-	bind:this={formEl}
 	method="POST"
 	action="/jour/{day.date}?/enregistrer"
 	class="space-y-5"
@@ -103,20 +86,21 @@
 			</div>
 			{#if error?.field && error.field !== 'choice'}<p class="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">{error.message}</p>{/if}
 			<div class="mt-3 flex flex-wrap gap-2">
-				{#if isToday && !complete}
-					<button type="button" class="btn-ghost border border-slate-300 dark:border-slate-700" onclick={clock} disabled={pending}><Clock class="size-4" /> Pointer maintenant</button>
-				{/if}
 				{#if empty}
 					<button type="button" class="btn-ghost border border-slate-300 dark:border-slate-700" onclick={usual}><Wand2 class="size-4" /> Horaires habituels</button>
 				{/if}
 			</div>
 			{#if empty && place.fixedMinutes !== null}
-				<p class="mt-2 text-sm text-slate-500 dark:text-slate-400">Sans horaires, {formatDuration(place.fixedMinutes)} sont comptées pour ce lieu.</p>
+				<p class="mt-2 text-sm text-slate-500 dark:text-slate-400">Sans horaires, {formatDuration(half ? minutes : place.fixedMinutes)} sont comptées pour ce lieu.</p>
 			{/if}
 		</div>
 
+		<label class="flex flex-wrap items-center gap-3 text-sm text-slate-600 dark:text-slate-300">Demi-journée d’absence
+			<select name="half" class="input w-44" bind:value={half}><option value="">Aucune</option>{#each HALF_STATUSES as s (s)}<option value={s}>{STATUS_LABELS[s]}</option>{/each}</select>
+		</label>
+
 		<details class="text-sm" open={Boolean(day.overrideMinutes !== null)}>
-			<summary class="cursor-pointer text-slate-600 dark:text-slate-300">Imposer une durée (demi-journée…)</summary>
+			<summary class="cursor-pointer text-slate-600 dark:text-slate-300">Imposer une durée à la place du calcul</summary>
 			<div class="mt-2 flex items-center gap-3">
 				<input type="time" name="override" class="input w-32" bind:value={override} aria-label="Durée imposée" />
 				<span class="text-slate-500 dark:text-slate-400">Remplace le calcul. Vide : calcul automatique.</span>

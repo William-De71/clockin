@@ -10,7 +10,7 @@
 {#if color}
 	<span class="inline-flex max-w-full min-w-0 items-center gap-2">
 		<span class="size-2.5 shrink-0 rounded-full" style="background:{color}"></span>
-		<span class="truncate">{label}{#if day.effectiveStatus === 'ferie' && day.holiday}<span class="text-slate-500 dark:text-slate-400">&nbsp;· {day.holiday}</span>{/if}</span>
+		<span class="truncate">{label}{#if day.effectiveStatus === 'ferie' && day.holiday}<span class="text-slate-500 dark:text-slate-400">&nbsp;· {day.holiday}</span>{/if}{#if day.half}<span class="text-slate-500 dark:text-slate-400">&nbsp;· ½ {STATUS_LABELS[day.half]}</span>{/if}</span>
 	</span>
 {/if}
 {#if missing}

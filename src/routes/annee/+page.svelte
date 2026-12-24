@@ -1,29 +1,36 @@
 <script lang="ts">
-	import { ChevronLeft, ChevronRight, Download, FileText } from '@lucide/svelte';
+	import { ChevronLeft, ChevronRight, Download, FileText, Scale } from '@lucide/svelte';
 	import type { Summary } from '#lib/calc.ts';
 	import ColumnChart from '#lib/components/ColumnChart.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Tiles from '#lib/components/Tiles.svelte';
-	import { formatDecimal, formatDuration, formatKm, formatMonth, formatMonthName, formatNumber, formatShortMonth } from '#lib/format.ts';
+	import { formatDecimal, formatDuration, formatGap, formatKm, formatMonth, formatMonthName, formatNumber, formatShortMonth } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const year = $derived(Number(data.year));
-	const COLUMNS: { label: string; value: (s: Summary) => string }[] = [
+	// RTT, maladie, récupération et écart : seulement s'ils servent
+	type Row = Summary & { gap: number | null };
+	const COLUMNS = $derived<{ label: string; value: (s: Row) => string }[]>([
 		{ label: 'Théoriques', value: (s) => String(s.theoretical) },
 		{ label: 'Travaillés', value: (s) => String(s.worked) },
 		{ label: 'Télétravail', value: (s) => String(s.remote) },
-		{ label: 'Congés', value: (s) => String(s.leave) },
-		{ label: 'Absent NR', value: (s) => String(s.absent) },
+		{ label: 'Congés', value: (s) => formatNumber(s.leave) },
+		...(data.total.rtt ? [{ label: 'RTT', value: (s: Summary) => formatNumber(s.rtt) }] : []),
+		...(data.total.recup ? [{ label: 'Récup.', value: (s: Summary) => formatNumber(s.recup) }] : []),
+		...(data.total.sick ? [{ label: 'Maladie', value: (s: Summary) => formatNumber(s.sick) }] : []),
+		{ label: 'Absent NR', value: (s) => formatNumber(s.absent) },
 		{ label: 'Heures', value: (s) => formatDecimal(s.minutes) },
+		...(data.total.gap !== null ? [{ label: 'Écart', value: (s: { gap: number | null }) => (s.gap === null ? '–' : formatGap(s.gap)) }] : []),
 		{ label: 'Tickets', value: (s) => String(s.vouchers) },
 		{ label: 'Trajets', value: (s) => formatNumber(s.trips) },
 		{ label: 'Distance', value: (s) => formatKm(s.km) }
-	];
+	]);
 </script>
 
 <PageHeader title="Année">
 	{#snippet actions()}
+		<a href="/annee/soldes" class="btn-ghost border border-slate-300 dark:border-slate-700"><Scale class="size-4" /> Congés et heures</a>
 		<a href="/annee/frais-reels?annee={data.year}" class="btn-ghost border border-slate-300 dark:border-slate-700"><FileText class="size-4" /> Frais réels</a>
 		<a href="/export?annee={data.year}" data-sveltekit-reload class="btn-ghost border border-slate-300 dark:border-slate-700"><Download class="size-4" /> CSV</a>
 	{/snippet}

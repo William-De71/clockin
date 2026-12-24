@@ -16,6 +16,9 @@ export const toTime = (minutes: number | null | undefined) =>
 /** 450 → « 7 h 30 » */
 export const formatDuration = (minutes: number) => `${Math.floor(minutes / 60).toLocaleString('fr-FR')} h ${pad(minutes % 60)}`;
 
+/** 135 → « +2 h 15 », -30 → « −0 h 30 » */
+export const formatGap = (minutes: number) => `${minutes > 0 ? '+' : minutes < 0 ? '−' : ''}${formatDuration(Math.abs(minutes))}`;
+
 const decimal = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** 450 → « 7,50 » */
 export const formatDecimal = (minutes: number) => decimal.format(minutes / 60);

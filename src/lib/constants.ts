@@ -1,16 +1,26 @@
 // Constantes et types partagés entre le serveur et l'interface.
 
-export const STATUSES = ['conges', 'ferie', 'absent', 'ferme'] as const;
+export const STATUSES = ['conges', 'rtt', 'recup', 'maladie', 'ferie', 'absent', 'ferme'] as const;
 export type Status = (typeof STATUSES)[number];
+
+/** Absences possibles sur une demi-journée, l'autre étant travaillée */
+export const HALF_STATUSES = ['conges', 'rtt', 'recup', 'maladie', 'absent'] as const;
+export type HalfStatus = (typeof HALF_STATUSES)[number];
 
 export const STATUS_LABELS: Record<Status, string> = {
 	conges: 'Congés',
+	rtt: 'RTT',
+	recup: 'Récupération',
+	maladie: 'Maladie',
 	ferie: 'Férié',
 	absent: 'Absent NR',
 	ferme: 'Fermé'
 };
 export const STATUS_COLORS: Record<Status, string> = {
 	conges: '#d97706',
+	rtt: '#0891b2',
+	recup: '#65a30d',
+	maladie: '#9333ea',
 	ferie: '#db2777',
 	absent: '#dc2626',
 	ferme: '#64748b'

@@ -22,6 +22,6 @@
 		<p class="mb-4 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300"><MapPin class="size-4" /> Aucun lieu de travail : <a href="/reglages/lieux/nouveau" class="underline">en ajouter un</a></p>
 	{/if}
 	{#key data.day.date}
-		<DayForm day={data.day} places={data.places} rules={data.rules} isToday={data.isToday} back={data.back} />
+		<DayForm day={data.day} places={data.places} rules={data.rules} back={data.back} />
 	{/key}
 </div>

@@ -6,9 +6,10 @@
 //    l'on reste dormir, l'aller ne compte que le premier jour, le retour le dernier ;
 //  - ni ticket ni trajet le week-end, sauf réglage contraire.
 // Utilisé par le serveur et, pour l'aperçu en direct, par le formulaire.
-import type { Status } from './constants.ts';
+import type { HalfStatus, Status } from './constants.ts';
 import { isWeekend } from './format.ts';
 import { holidayName } from './holidays.ts';
+import { MOMENTS, type Moment } from './punch.ts';
 
 export type Place = {
 	id: number;
@@ -32,26 +33,29 @@ export type DayEntry = Hours & {
 	note: string;
 	/** Repas payé, avec justificatif ; absent = inchangé à l'enregistrement */
 	mealPrice?: number | null;
+	/** Absence d'une demi-journée, l'autre étant travaillée */
+	half?: HalfStatus | null;
 };
 
-export type Rules = Hours & { voucherMinutes: number; weekendCounts: boolean };
+export type Rules = Hours & { voucherMinutes: number; weekendCounts: boolean; /** Moments à pointer ; les autres prennent l'horaire habituel */ punches: Moment[] };
 
-export const DEFAULT_RULES: Rules = { voucherMinutes: 300, weekendCounts: false, amStart: 480, amEnd: 720, pmStart: 780, pmEnd: 1020 };
+export const DEFAULT_RULES: Rules = { voucherMinutes: 300, weekendCounts: false, punches: [...MOMENTS], amStart: 480, amEnd: 720, pmStart: 780, pmEnd: 1020 };
 
 /** Durée entre deux heures ; passe minuit si la fin est avant le début. */
 export const span = (start: number | null, end: number | null) => (start === null || end === null ? 0 : (end - start + 1440) % 1440);
 
 const hasHours = (h: Hours) => h.amStart !== null || h.amEnd !== null || h.pmStart !== null || h.pmEnd !== null;
 
-export function dayMinutes(entry: Hours & { overrideMinutes: number | null }, place: Pick<Place, 'fixedMinutes'> | null) {
+export function dayMinutes(entry: Hours & { overrideMinutes: number | null; half?: HalfStatus | null }, place: Pick<Place, 'fixedMinutes'> | null) {
 	if (!place) return 0;
 	if (entry.overrideMinutes !== null) return entry.overrideMinutes;
-	if (!hasHours(entry) && place.fixedMinutes !== null) return place.fixedMinutes;
+	if (!hasHours(entry) && place.fixedMinutes !== null) return entry.half ? Math.round(place.fixedMinutes / 2) : place.fixedMinutes;
 	return span(entry.amStart, entry.amEnd) + span(entry.pmStart, entry.pmEnd);
 }
 
 export type DayView = DayEntry & {
 	mealPrice: number | null;
+	half: HalfStatus | null;
 	weekend: boolean;
 	holiday: string | null;
 	/** Statut saisi, ou « férié » quand un jour férié est resté vide */
@@ -92,6 +96,7 @@ export function viewDay(
 		overrideMinutes: entry?.overrideMinutes ?? null,
 		note: entry?.note ?? '',
 		mealPrice: entry?.mealPrice ?? null,
+		half: place ? (entry?.half ?? null) : null,
 		weekend,
 		holiday,
 		effectiveStatus: entry?.status ?? (!place && holiday ? 'ferie' : null),
@@ -110,6 +115,9 @@ export type Summary = {
 	worked: number;
 	remote: number;
 	leave: number;
+	rtt: number;
+	recup: number;
+	sick: number;
 	absent: number;
 	minutes: number;
 	vouchers: number;
@@ -118,13 +126,17 @@ export type Summary = {
 };
 
 export function summarize(days: DayView[]): Summary {
-	const s: Summary = { theoretical: 0, worked: 0, remote: 0, leave: 0, absent: 0, minutes: 0, vouchers: 0, trips: 0, km: 0 };
+	const s: Summary = { theoretical: 0, worked: 0, remote: 0, leave: 0, rtt: 0, recup: 0, sick: 0, absent: 0, minutes: 0, vouchers: 0, trips: 0, km: 0 };
 	for (const d of days) {
 		if (!d.weekend && d.effectiveStatus !== 'ferie') s.theoretical++;
 		if (d.minutes > 0) s.worked++;
 		if (d.place?.remote) s.remote++;
-		if (d.status === 'conges') s.leave++;
-		if (d.status === 'absent') s.absent++;
+		const [off, part] = d.half ? [d.half, 0.5] : [d.status, 1];
+		if (off === 'conges') s.leave += part;
+		if (off === 'rtt') s.rtt += part;
+		if (off === 'recup') s.recup += part;
+		if (off === 'maladie') s.sick += part;
+		if (off === 'absent') s.absent += part;
 		if (d.voucher) s.vouchers++;
 		s.minutes += d.minutes;
 		s.trips += d.trips;

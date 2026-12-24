@@ -1,7 +1,7 @@
 // Schéma de la base. Heures et durées en minutes entières, dates en texte ISO.
 // Seule la saisie est stockée : totaux, tickets et trajets sont recalculés (calc.ts).
 import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { STATUSES } from '../../constants';
+import { HALF_STATUSES, STATUSES } from '../../constants';
 
 export const places = sqliteTable('places', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
@@ -33,7 +33,9 @@ export const days = sqliteTable(
 		overrideMinutes: integer('override_minutes'),
 		note: text('note').notNull().default(''),
 		/** Repas payé ce jour-là, d'après le ticket de caisse (frais réels) */
-		mealPrice: real('meal_price')
+		mealPrice: real('meal_price'),
+		/** Absence d'une demi-journée, le reste étant travaillé au lieu indiqué */
+		half: text('half', { enum: HALF_STATUSES })
 	},
 	(t) => [index('days_place').on(t.placeId)]
 );

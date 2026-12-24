@@ -1,16 +1,22 @@
 <script lang="ts">
+	import { invalidateAll } from '$app/navigation';
 	import { CircleAlert, FileUp, MapPin } from '@lucide/svelte';
 	import DayBadge from '#lib/components/DayBadge.svelte';
 	import DayForm from '#lib/components/DayForm.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import PunchCard from '#lib/components/PunchCard.svelte';
 	import Tiles from '#lib/components/Tiles.svelte';
-	import { formatDuration, formatLongDate, formatMonth, formatWeekday } from '#lib/format.ts';
+	import { LEAVE_LABELS } from '#lib/balance.ts';
+	import { formatDuration, formatGap, formatLongDate, formatMonth, formatNumber, formatWeekday, todayISO } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 	const weekMinutes = $derived(data.week.reduce((s, d) => s + d.minutes, 0));
 </script>
+
+<!-- Application restée ouverte la nuit : passe au jour courant quand on y revient -->
+<svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && data.today !== todayISO() && invalidateAll()} />
 
 <PageHeader title="Ma journée" subtitle={formatLongDate(data.today)} />
 
@@ -36,8 +42,12 @@
 		</div>
 	{/if}
 
+	{#if !data.day.status}
+		<PunchCard day={data.day} places={data.places} punches={data.rules.punches} suggested={data.suggested} result={form} />
+	{/if}
+
 	<div class="grid items-start gap-4 grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-		<section class="card p-4 sm:p-6"><DayForm day={data.day} places={data.places} rules={data.rules} isToday back="/" /></section>
+		<section class="card p-4 sm:p-6"><DayForm day={data.day} places={data.places} rules={data.rules} back="/" /></section>
 
 		<section class="card p-4 sm:p-6">
 			<div class="mb-2 flex items-baseline justify-between">
@@ -59,6 +69,17 @@
 			</ul>
 		</section>
 	</div>
+
+	{#if data.balances.hours || data.balances.leave.length}
+		<a href="/annee/soldes" class="card mt-4 flex flex-wrap gap-x-10 gap-y-3 p-4 hover:bg-slate-50 sm:px-6 dark:hover:bg-slate-800/50">
+			{#each data.balances.leave as l (l.kind)}
+				<span><span class="block text-sm text-slate-500 dark:text-slate-400">{LEAVE_LABELS[l.kind]} restants</span><span class="font-semibold">{formatNumber(l.left ?? 0)} j</span></span>
+			{/each}
+			{#if data.balances.hours}
+				<span><span class="block text-sm text-slate-500 dark:text-slate-400">Compteur d’heures</span><span class="font-semibold">{formatGap(data.balances.hours.minutes)}</span></span>
+			{/if}
+		</a>
+	{/if}
 
 	<h2 class="mt-8 mb-3 px-1 font-semibold capitalize"><a href="/mois" class="hover:underline">{formatMonth(data.today.slice(0, 7))}</a></h2>
 	<Tiles total={data.month} />

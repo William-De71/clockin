@@ -19,7 +19,6 @@ export const load: PageServerLoad = ({ params, url }) => {
 		day,
 		places: listPlaces().filter((p) => !p.archived || p.id === day.placeId),
 		rules: getRules(),
-		isToday: date === todayISO(),
 		back: backTo(url.searchParams.get('retour'), date)
 	};
 };

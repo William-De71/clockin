@@ -4,7 +4,7 @@
 	import MonthNav from '#lib/components/MonthNav.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Tiles from '#lib/components/Tiles.svelte';
-	import { formatDuration, formatDecimal, formatKm, formatMonthName, formatNumber, formatWeekday, toTime } from '#lib/format.ts';
+	import { formatDuration, formatDecimal, formatGap, formatKm, formatMonthName, formatNumber, formatWeekday, toTime } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -47,6 +47,7 @@
 				{#if w.total.minutes || w.total.km}<p class="text-xs text-slate-600 dark:text-slate-400">
 					{w.total.vouchers} ticket{w.total.vouchers > 1 ? 's' : ''} · {formatNumber(w.total.trips)} AR · {formatKm(w.total.km)}
 				</p>{/if}
+				{#if w.gap !== null}<p class="text-xs font-medium {w.gap < 0 ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'}">écart de la semaine : {formatGap(w.gap)}</p>{/if}
 				{#if w.fullMinutes !== null && w.fullMinutes !== w.total.minutes}
 					<p class="text-xs text-slate-600 dark:text-slate-400">semaine entière : {formatDuration(w.fullMinutes)}</p>
 				{/if}

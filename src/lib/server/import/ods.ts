@@ -49,7 +49,7 @@ function* readRows(table: string): Generator<Cell[]> {
 	}
 }
 
-const STATUS_BY_TEXT: Record<string, Status> = { CONGES: 'conges', CONGE: 'conges', FERIE: 'ferie', ABSENT: 'absent', FERME: 'ferme' };
+const STATUS_BY_TEXT: Record<string, Status> = { CONGES: 'conges', CONGE: 'conges', FERIE: 'ferie', ABSENT: 'absent', RTT: 'rtt', RECUP: 'recup', RECUPERATION: 'recup', MALADIE: 'maladie', FERME: 'ferme' };
 
 /** Valeur la plus fréquente */
 function mode(values: number[]) {
@@ -108,7 +108,8 @@ export function readOds(bytes: Uint8Array): OdsContent {
 				date, place, status,
 				...(place ? { amStart, amEnd, pmStart, pmEnd } : { amStart: null, amEnd: null, pmStart: null, pmEnd: null }),
 				overrideMinutes: typed ? total.minutes : null,
-				note: ''
+				note: '',
+				half: null
 			});
 
 			if (place) {

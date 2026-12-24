@@ -2,6 +2,8 @@ import { and, asc, eq, gte, lte, min } from 'drizzle-orm';
 import { isMissing, summarize, viewDay, type DayEntry, type DayView } from '#lib/calc.ts';
 import { addDays, currentMonth, isWeekend, lastDay, mondayOf, todayISO, weekNumber } from '#lib/format.ts';
 import { holidayName } from '#lib/holidays.ts';
+import { gap } from '#lib/balance.ts';
+import { getBalances } from './balances.ts';
 import { db } from './db/index.ts';
 import { days } from './db/schema.ts';
 import { listPlaces } from './places.ts';
@@ -52,6 +54,7 @@ export function getMonth(month: string) {
 	const all = getDays(first, addDays(mondayOf(to), 6));
 	const since = firstDate();
 	const today = todayISO();
+	const balances = getBalances();
 	const weeks = [];
 	for (let i = 0; i < all.length; i += 7) {
 		const full = all.slice(i, i + 7);
@@ -60,6 +63,8 @@ export function getMonth(month: string) {
 			number: weekNumber(full[0].date),
 			days: inMonth.map((d) => ({ ...d, missing: isMissing(d, since, today) })),
 			total: summarize(inMonth),
+			/** Écart de la semaine entière avec la durée prévue */
+			gap: gap(full, balances, today),
 			/** Total de la semaine entière quand elle est à cheval sur deux mois */
 			fullMinutes: inMonth.length < 7 ? summarize(full).minutes : null
 		});
@@ -69,9 +74,12 @@ export function getMonth(month: string) {
 
 export function getYear(year: string) {
 	const all = getDays(`${year}-01-01`, `${year}-12-31`);
+	const balances = getBalances();
+	const today = todayISO();
 	const months = Array.from({ length: 12 }, (_, i) => {
 		const month = `${year}-${String(i + 1).padStart(2, '0')}`;
-		return { month, ...summarize(all.filter((d) => d.date.startsWith(month))) };
+		const days = all.filter((d) => d.date.startsWith(month));
+		return { month, ...summarize(days), gap: gap(days, balances, today) };
 	});
 	const places = new Map<number, { name: string; color: string; days: number; minutes: number }>();
 	for (const d of all) {
@@ -81,7 +89,14 @@ export function getYear(year: string) {
 		p.minutes += d.minutes;
 		places.set(d.place.id, p);
 	}
-	return { months, total: summarize(all), places: [...places.values()].sort((a, b) => b.days - a.days) };
+	return { months, total: { ...summarize(all), gap: gap(all, balances, today) }, places: [...places.values()].sort((a, b) => b.days - a.days) };
+}
+
+/** Lieu proposé pour une journée vide : celui du même jour la semaine passée, sinon le dernier. */
+export function suggestPlace(date: string) {
+	const active = new Set(listPlaces().filter((p) => !p.archived).map((p) => p.id));
+	const recent = getDays(addDays(date, -28), addDays(date, -1)).filter((d) => d.placeId && active.has(d.placeId));
+	return recent.find((d) => d.date === addDays(date, -7))?.placeId ?? recent.at(-1)?.placeId ?? (active.size === 1 ? [...active][0] : null);
 }
 
 /** Jours ouvrés à compléter, du plus récent au plus ancien (60 derniers jours). */

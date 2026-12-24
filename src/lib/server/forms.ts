@@ -27,6 +27,16 @@ export function time(data: FormData, key: string, label: string) {
 	return minutes;
 }
 
+/** Durée « 35 », « 35:30 », « 35 h 30 » ou « 37,5 » en minutes, avec un signe si `signed` ; null si vide. */
+export function duration(data: FormData, key: string, label: string, signed = false) {
+	const raw = str(data, key).replace(/\s/g, '').replace('−', '-');
+	if (!raw) return null;
+	const m = /^([+-]?)(\d{1,4})(?:[:h](\d{2})?|[.,](\d{1,2}))?$/i.exec(raw);
+	if (!m || Number(m[3] ?? 0) > 59 || (m[1] === '-' && !signed)) throw new FormError(key, `${label} : durée invalide (ex. 35:00).`);
+	const minutes = Number(m[2]) * 60 + (m[4] ? Math.round(Number(`0.${m[4]}`) * 60) : Number(m[3] ?? 0));
+	return m[1] === '-' ? -minutes : minutes;
+}
+
 /** Montant positif « 4,50 » ; null si le champ est vide. */
 export function amount(data: FormData, key: string, label: string) {
 	const raw = str(data, key).replace(/[\s€]/g, '').replace(',', '.');
