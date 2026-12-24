@@ -12,11 +12,11 @@ export const GET: RequestHandler = ({ url }) => {
 	const year = parseYear(url.searchParams.get('annee'));
 	const days = month ? getDays(`${month}-01`, lastDay(month)) : getDays(`${year}-01-01`, `${year}-12-31`);
 	const body = toCsv(
-		['Date', 'Lieu', 'Statut', 'Matin début', 'Matin fin', 'Après-midi début', 'Après-midi fin', 'Total', 'Total décimal', 'Ticket restaurant', 'Km aller', 'Km retour', 'Note'],
+		['Date', 'Lieu', 'Statut', 'Matin début', 'Matin fin', 'Après-midi début', 'Après-midi fin', 'Total', 'Total décimal', 'Ticket restaurant', 'Km aller', 'Km retour', 'Note', 'Repas payé'],
 		days.map((d) => [
 			csvDate(d.date), d.place?.name, d.effectiveStatus ? STATUS_LABELS[d.effectiveStatus] : '',
 			toTime(d.amStart), toTime(d.amEnd), toTime(d.pmStart), toTime(d.pmEnd),
-			toTime(d.minutes), csvHours(d.minutes), d.voucher ? 1 : 0, km(d.kmOut), km(d.kmBack), d.note
+			toTime(d.minutes), csvHours(d.minutes), d.voucher ? 1 : 0, km(d.kmOut), km(d.kmBack), d.note, d.mealPrice === null ? '' : km(d.mealPrice)
 		])
 	);
 	return csvResponse(`heures-${month ?? year}.csv`, body);

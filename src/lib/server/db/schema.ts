@@ -31,7 +31,9 @@ export const days = sqliteTable(
 		pmEnd: integer('pm_end'),
 		/** Durée saisie à la main : remplace le calcul */
 		overrideMinutes: integer('override_minutes'),
-		note: text('note').notNull().default('')
+		note: text('note').notNull().default(''),
+		/** Repas payé ce jour-là, d'après le ticket de caisse (frais réels) */
+		mealPrice: real('meal_price')
 	},
 	(t) => [index('days_place').on(t.placeId)]
 );

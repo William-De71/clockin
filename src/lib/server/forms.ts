@@ -27,6 +27,17 @@ export function time(data: FormData, key: string, label: string) {
 	return minutes;
 }
 
+/** Montant positif « 4,50 » ; null si le champ est vide. */
+export function amount(data: FormData, key: string, label: string) {
+	const raw = str(data, key).replace(/[\s€]/g, '').replace(',', '.');
+	if (!raw) return null;
+	if (!/^\d{1,5}(\.\d{1,3})?$/.test(raw)) throw new FormError(key, `${label} : montant invalide (ex. 4,50).`);
+	return Number(raw);
+}
+
+/** Prix d'un repas ; zéro ou vide : pas de justificatif. */
+export const mealPrice = (data: FormData, key: string, label = 'Repas payé') => amount(data, key, label) || null;
+
 export function date(data: FormData, key: string, label: string, opts: { required?: boolean } = {}) {
 	const value = str(data, key);
 	if (!value) {

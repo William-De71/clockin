@@ -87,6 +87,8 @@ facultatives : elles servent à déduire les réglages de chaque lieu.
 - **Mois** : indicateurs, détail par semaine, export CSV. « Remplir une période »
   pose des congés ou du télétravail sur plusieurs jours.
 - **Année** : totaux, graphique, répartition par lieu, tableau des douze mois.
+- **Frais réels** (depuis Année) : montants à reporter dans la déclaration de
+  revenus et rapport PDF, pour l'année choisie.
 - **Réglages** : lieux, règles de calcul, import, sauvegardes, HTTPS, mises à jour.
 
 ## Règles de calcul
@@ -103,6 +105,21 @@ facultatives : elles servent à déduire les réglages de chaque lieu.
 Les totaux sont recalculés à chaque affichage. Pour un changement (nouvelle
 distance, nouvelle durée de télétravail), choisis « À partir du » dans la fiche du
 lieu : les jours d'avant gardent les anciennes valeurs.
+
+## Frais réels
+
+| Élément | Règle |
+|---|---|
+| Trajets | barème kilométrique selon la puissance (+ 20 % en électrique), 40 km par trajet au plus, sauf circonstances particulières à justifier |
+| Télétravail | forfait par jour, plafonné par mois et par an ; rien si l'employeur verse une allocation |
+| Repas sans justificatif | facultatif, s'il n'y a pas de cantine : un forfait par jour sur place, moins la part employeur du ticket restaurant |
+| Repas avec justificatif | facultatif : prix payé moins la valeur d'un repas au foyer, moins la part employeur du ticket ; prix saisi dans la journée ou dans « Saisir le prix des repas » |
+| Prix du ticket restaurant | part employeur et part salarié ; la part salarié n'entre pas dans le calcul |
+| Participation de l'employeur au transport | à ajouter aux salaires |
+
+Les barèmes sont dans `src/lib/fiscal.ts`, par année de revenus (2025 pour
+l'instant). Pour une autre année, Clockin prend les plus proches et le signale.
+C'est une aide au calcul : vérifie les règles sur impots.gouv.fr.
 
 ## Sauvegardes
 

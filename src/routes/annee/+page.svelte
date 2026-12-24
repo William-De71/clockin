@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronLeft, ChevronRight, Download } from '@lucide/svelte';
+	import { ChevronLeft, ChevronRight, Download, FileText } from '@lucide/svelte';
 	import type { Summary } from '#lib/calc.ts';
 	import ColumnChart from '#lib/components/ColumnChart.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -24,6 +24,7 @@
 
 <PageHeader title="Année">
 	{#snippet actions()}
+		<a href="/annee/frais-reels?annee={data.year}" class="btn-ghost border border-slate-300 dark:border-slate-700"><FileText class="size-4" /> Frais réels</a>
 		<a href="/export?annee={data.year}" data-sveltekit-reload class="btn-ghost border border-slate-300 dark:border-slate-700"><Download class="size-4" /> CSV</a>
 	{/snippet}
 </PageHeader>

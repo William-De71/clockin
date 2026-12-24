@@ -37,7 +37,7 @@ start 3901
 stop
 node scripts/demo-data.mjs "$TMP/demo.db"
 start 3901
-for path in / /mois "/mois?mois=2026-05" /annee /jour/2026-05-04 /periode /import /reglages /reglages/lieux /reglages/lieux/nouveau /reglages/regles /reglages/sauvegarde /reglages/mises-a-jour /version /export?annee=2026 /certificat; do
+for path in / /mois "/mois?mois=2026-05" /annee /annee/frais-reels /annee/frais-reels/pdf /annee/frais-reels/repas /jour/2026-05-04 /periode /import /reglages /reglages/lieux /reglages/lieux/nouveau /reglages/regles /reglages/sauvegarde /reglages/mises-a-jour /version /export?annee=2026 /certificat; do
 	expect 200 "http://127.0.0.1:3901$path"
 done
 expect 404 "http://127.0.0.1:3901/certificat/clockin-ca.cer"

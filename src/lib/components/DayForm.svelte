@@ -122,6 +122,15 @@
 				<span class="text-slate-500 dark:text-slate-400">Remplace le calcul. Vide : calcul automatique.</span>
 			</div>
 		</details>
+		{#if !place.remote}
+			<details class="text-sm" open={day.mealPrice !== null || error?.field === 'mealPrice'}>
+				<summary class="cursor-pointer text-slate-600 dark:text-slate-300">Repas payé (frais réels)</summary>
+				<div class="mt-2 flex items-center gap-3">
+					<input name="mealPrice" class="input w-32" inputmode="decimal" value={day.mealPrice?.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) ?? ''} placeholder="0,00" aria-label="Prix du repas en euros" />
+					<span class="text-slate-500 dark:text-slate-400">Prix total en euros, si tu gardes le ticket de caisse.</span>
+				</div>
+			</details>
+		{/if}
 	{/if}
 
 	<div>

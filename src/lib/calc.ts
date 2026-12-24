@@ -30,6 +30,8 @@ export type DayEntry = Hours & {
 	status: Status | null;
 	overrideMinutes: number | null;
 	note: string;
+	/** Repas payé, avec justificatif ; absent = inchangé à l'enregistrement */
+	mealPrice?: number | null;
 };
 
 export type Rules = Hours & { voucherMinutes: number; weekendCounts: boolean };
@@ -49,6 +51,7 @@ export function dayMinutes(entry: Hours & { overrideMinutes: number | null }, pl
 }
 
 export type DayView = DayEntry & {
+	mealPrice: number | null;
 	weekend: boolean;
 	holiday: string | null;
 	/** Statut saisi, ou « férié » quand un jour férié est resté vide */
@@ -88,6 +91,7 @@ export function viewDay(
 		pmEnd: entry?.pmEnd ?? null,
 		overrideMinutes: entry?.overrideMinutes ?? null,
 		note: entry?.note ?? '',
+		mealPrice: entry?.mealPrice ?? null,
 		weekend,
 		holiday,
 		effectiveStatus: entry?.status ?? (!place && holiday ? 'ferie' : null),

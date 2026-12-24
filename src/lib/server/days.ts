@@ -99,6 +99,13 @@ export function saveDay(entry: DayEntry) {
 	db.insert(days).values(entry).onConflictDoUpdate({ target: days.date, set }).run();
 }
 
+/** Prix des repas de plusieurs jours déjà saisis. */
+export function saveMealPrices(prices: { date: string; mealPrice: number | null }[]) {
+	db.transaction((t) => {
+		for (const { date, mealPrice } of prices) t.update(days).set({ mealPrice }).where(eq(days.date, date)).run();
+	});
+}
+
 export const deleteDay = (date: string) => db.delete(days).where(eq(days.date, date)).run();
 
 /** Remplit les jours ouvrés d'une période ; renvoie le nombre de jours écrits et ignorés. */
