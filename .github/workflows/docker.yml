@@ -44,7 +44,7 @@ jobs:
             org.opencontainers.image.title=Clockin
             org.opencontainers.image.description=Suivi du temps de travail, hébergé en local
             org.opencontainers.image.licenses=MIT
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
