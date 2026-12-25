@@ -8,6 +8,7 @@ export const load: LayoutServerLoad = ({ locals }) => {
 	return {
 		authenticated: locals.authenticated,
 		authEnabled: authEnabled(),
+		version: update?.current ?? null,
 		newVersion: update?.available ? update.latest.version : null
 	};
 };

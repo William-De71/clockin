@@ -55,6 +55,7 @@
 			{/if}
 			<div class="flex items-center gap-1 border-t border-slate-200 pt-4 dark:border-slate-800">
 				<ThemeToggle />
+				{@render versionLink()}
 				{#if data.authEnabled}
 					<form method="POST" action="/logout" class="ml-auto">
 						<button class="btn-ghost px-2.5" title="Se déconnecter" aria-label="Se déconnecter">
@@ -67,10 +68,13 @@
 
 		<!-- Bandeau du haut (téléphone) -->
 		<header class="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-900/90" style="padding-top: calc(0.75rem + env(safe-area-inset-top))">
-			<a href="/" class="flex items-center gap-2.5">
-				<span class="flex size-8 items-center justify-center rounded-lg bg-brand-600 text-white"><Clock class="size-4" /></span>
-				<span class="font-semibold tracking-tight">Clockin</span>
-			</a>
+			<div class="flex items-center gap-1">
+				<a href="/" class="flex items-center gap-2.5">
+					<span class="flex size-8 items-center justify-center rounded-lg bg-brand-600 text-white"><Clock class="size-4" /></span>
+					<span class="font-semibold tracking-tight">Clockin</span>
+				</a>
+				{@render versionLink()}
+			</div>
 			<div class="flex items-center">
 				{#if data.newVersion}
 					<a href="/reglages/mises-a-jour" class="btn-ghost px-2.5 text-brand-700 dark:text-brand-100" title="Version {data.newVersion} disponible" aria-label="Version {data.newVersion} disponible"><CloudDownload class="size-5" /></a>
@@ -110,6 +114,12 @@
 		</nav>
 	</div>
 {/if}
+
+{#snippet versionLink()}
+	{#if data.version}
+		<a href="/reglages/mises-a-jour" class="rounded-lg px-2 py-1 text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100" title="Version installée" aria-label="Version {data.version} installée, voir les mises à jour">v{data.version}</a>
+	{/if}
+{/snippet}
 
 {#snippet tab(href: string, label: string, Icon: typeof NAV[number]['icon'], active: boolean)}
 	<a {href} class="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium {active ? 'text-brand-600 dark:text-brand-100' : 'text-slate-500 dark:text-slate-400'}" aria-current={active ? 'page' : undefined}>
