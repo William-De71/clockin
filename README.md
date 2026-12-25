@@ -23,23 +23,92 @@ Sur le téléphone :
   <img src="docs/images/annee-mobile.webp" alt="Année sur téléphone, thème sombre" width="190">
 </p>
 
-## Démarrer
+## Installation
 
-Il faut Docker avec Docker Compose (image amd64 et arm64).
+Il faut une machine allumée en permanence, à **adresse IP fixe** : mini-serveur,
+conteneur LXC ou VM Proxmox, NAS, Raspberry Pi (image amd64 et arm64). Les
+commandes ci-dessous sont à lancer en `root` (sinon, avec `sudo`).
+
+### 1. Installer Docker
+
+Sur Debian ou Ubuntu, si Docker n'est pas déjà présent :
 
 ```bash
-git clone <adresse-du-dépôt> clockin && cd clockin
-cp .env.example .env      # puis choisir APP_PASSWORD
-docker compose up -d --build
+apt update && apt install -y curl ca-certificates
+curl -fsSL https://get.docker.com | sh
+docker run --rm hello-world       # vérifie que Docker fonctionne
+docker compose version
 ```
 
-Ouvre `http://<ip-du-serveur>:3004`, puis importe ton tableur LibreOffice (.ods)
-ou ajoute tes lieux de travail à la main. La même commande `docker compose up`
-sert à mettre à jour après une modification du code.
+**Conteneur LXC Proxmox** : active `nesting` et `keyctl`, depuis l'hôte Proxmox :
 
-**Sans construire l'image** : `compose.yaml` et `.env` suffisent. Mets dans `.env`
-`CLOCKIN_IMAGE=ghcr.io/<propriétaire>/clockin:latest`, puis lance
-`docker compose pull && docker compose up -d`.
+```bash
+pct set <ID> --features nesting=1,keyctl=1
+pct reboot <ID>
+```
+
+### 2. Récupérer les fichiers
+
+Seuls `compose.yaml` et `.env` sont nécessaires, l'image est déjà construite :
+
+```bash
+mkdir -p /opt/clockin/data && cd /opt/clockin
+U=https://raw.githubusercontent.com/William-De71/clockin/main
+curl -fsSL $U/compose.yaml -o compose.yaml
+curl -fsSL $U/.env.example -o .env
+chown 1000:1000 data              # utilisateur du conteneur
+chmod 600 .env                    # il contient le mot de passe
+```
+
+### 3. Configurer
+
+Dans `.env` (`nano .env`), renseigne :
+
+```bash
+CLOCKIN_IMAGE=ghcr.io/william-de71/clockin:latest
+APP_PASSWORD=ton-mot-de-passe
+TLS_HOSTS=192.168.1.50            # IP fixe du serveur ; vide = HTTP simple
+```
+
+`latest` suit les versions publiées ; `1` ou `1.2.0` conviennent aussi. Le port se
+change avec `CLOCKIN_PORT` (3004 par défaut).
+
+### 4. Lancer
+
+```bash
+docker compose pull
+docker compose up -d
+docker compose ps                 # « healthy » après quelques secondes
+```
+
+Si `pull` répond `denied` ou `unauthorized`, l'image est encore privée sur
+GitHub (voir « Intégration continue et versions »).
+
+### 5. Installer le certificat et se connecter
+
+Avec `TLS_HOSTS`, [installe le certificat](#installer-le-certificat) une fois sur
+chaque appareil, puis ouvre `https://<ip-du-serveur>:3004`. Sans `TLS_HOSTS`,
+ouvre simplement `http://<ip-du-serveur>:3004`.
+
+Importe ensuite ton tableur LibreOffice (.ods), ou ajoute tes lieux de travail à la
+main.
+
+### Commandes utiles
+
+| Commande | Effet |
+|---|---|
+| `docker compose pull && docker compose up -d` | Mettre à jour |
+| `docker compose logs -f` | Voir les journaux |
+| `docker compose up -d` | Appliquer un changement de `.env` |
+| `docker compose down` | Arrêter (les données restent dans `data/`) |
+
+### Construire l'image depuis les sources
+
+```bash
+git clone https://github.com/William-De71/clockin.git && cd clockin
+cp .env.example .env              # choisir APP_PASSWORD, sans CLOCKIN_IMAGE
+docker compose up -d --build      # à relancer après une modification du code
+```
 
 ### Mettre à jour
 
@@ -146,10 +215,54 @@ cp data/sauvegardes/<sauvegarde>.db data/clockin.db
 docker compose up -d
 ```
 
+## HTTPS sur le réseau local
+
+Avec `TLS_HOSTS` (IP fixe du serveur, et son nom local s'il en a un), Clockin génère
+ses certificats dans `data/tls` : une **autorité locale**, valable 10 ans et limitée
+à ces adresses, à installer une fois par appareil, et un certificat serveur
+renouvelé tout seul. Le même port sert alors l'application en HTTPS ; une adresse en
+`http://` y est redirigée, sauf la page `/certificat`.
+
+Changer `TLS_HOSTS` crée une nouvelle autorité, à réinstaller sur les appareils. Ne
+partage pas `data/tls/ca.key`, la clé de l'autorité.
+
+### Installer le certificat
+
+À faire une fois par appareil. Les mêmes étapes sont affichées dans l'application.
+
+**1. Télécharger** `clockin-ca.cer` depuis `http://<ip-du-serveur>:3004/certificat`
+(accessible sans connexion). Si le navigateur passe de lui-même en `https://`,
+accepte l'avertissement cette fois-ci (Avancé › Continuer vers le site) : la page
+propose le même fichier. Ou en ligne de commande :
+
+```bash
+curl -fo clockin-ca.cer http://<ip-du-serveur>:3004/certificat/clockin-ca.cer
+```
+
+**2. L'installer** selon l'appareil :
+
+| Appareil | Étapes |
+|---|---|
+| **Android** | Paramètres, chercher « certificat CA » › Installer quand même › choisir le fichier |
+| **iPhone, iPad** | Télécharger avec **Safari** › Réglages › Profil téléchargé › Installer, puis Réglages › Général › Informations › Réglages des certificats › **activer la confiance totale** |
+| **Windows** | Double-clic › Installer le certificat › Utilisateur actuel › magasin « Autorités de certification racines de confiance » |
+| **Fedora** | `sudo trust anchor --store clockin-ca.cer` |
+| **Debian, Ubuntu** | Importer le fichier dans le navigateur (lignes Firefox et Chrome) |
+| **Mac** | Double-clic › Trousseau « Session », puis Se fier › « Toujours approuver » |
+| **Firefox**, si l'avertissement persiste | Paramètres › Vie privée et sécurité › Afficher les certificats › Autorités › Importer, cocher « identifier des sites web » |
+| **Chrome, Chromium sous Linux**, si l'avertissement persiste | `chrome://certificate-manager` › importer dans les certificats de confiance |
+
+**3. Vérifier** : ferme complètement le navigateur, puis ouvre
+`https://<ip-du-serveur>:3004`. L'avertissement doit avoir disparu. Utilise
+exactement une adresse de `TLS_HOSTS`, le certificat ne vaut que pour elles.
+
+**4. Sur le téléphone**, ajoute ensuite (ou de nouveau) l'application à l'écran
+d'accueil depuis l'adresse en `https://`.
+
 ## Sécurité
 
 Filtre réseau (`ALLOWED_NETWORKS`), mot de passe (`APP_PASSWORD`), HTTPS local
-facultatif (`TLS_HOSTS`, certificat à installer depuis `/certificat`), conteneur
+facultatif (`TLS_HOSTS`), conteneur
 non root en lecture seule. N'ouvre pas le port sur ta box.
 
 ## Développement
