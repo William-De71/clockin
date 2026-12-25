@@ -3,9 +3,9 @@
 	import PageHeader from '#lib/components/PageHeader.svelte';
 
 	const ITEMS = [
-		{ href: '/reglages/lieux', icon: MapPin, title: 'Lieux de travail', text: 'Trajet, tickets restaurant, durée du télétravail' },
+		{ href: '/reglages/lieux', icon: MapPin, title: 'Lieux de travail', text: 'Horaires et durée du télétravail, trajet, tickets restaurant' },
 		{ href: '/reglages/regles', icon: SlidersHorizontal, title: 'Règles de calcul', text: 'Horaires habituels, pointages, ticket restaurant, week-ends' },
-		{ href: '/annee/soldes', icon: Scale, title: 'Congés et heures', text: 'Droits à congés et RTT, durée de travail par semaine' },
+		{ href: '/annee/soldes', icon: Scale, title: 'Congés et heures', text: 'Congés, ancienneté, RTT, temps de travail d’une journée' },
 		{ href: '/import', icon: FileUp, title: 'Importer un tableur', text: 'Reprendre un suivi LibreOffice (.ods)' },
 		{ href: '/reglages/sauvegarde', icon: DatabaseBackup, title: 'Sauvegarde et export', text: 'Sauvegardes automatiques de la base, export CSV' },
 		{ href: '/certificat', icon: LockKeyhole, title: 'Connexion sécurisée (HTTPS)', text: 'Certificat à installer sur le téléphone et le PC' },

@@ -9,7 +9,7 @@
 	const tiles = $derived([
 		{ label: 'Jours travaillés', value: formatNumber(total.worked), hint: `sur ${total.theoretical} théoriques` },
 		{ label: 'Télétravail', value: formatNumber(total.remote), hint: days(total.remote) },
-		{ label: 'Congés', value: formatNumber(total.leave), hint: days(total.leave) },
+		{ label: 'Congés', value: formatNumber(total.leave + total.seniority), hint: `${days(total.leave + total.seniority)}${total.seniority ? `, dont ${formatNumber(total.seniority)} d’ancienneté` : ''}` },
 		{ label: 'Absent NR', value: formatNumber(total.absent), hint: days(total.absent) },
 		{ label: 'Tickets restaurant', value: formatNumber(total.vouchers), hint: '' },
 		{ label: 'Trajets', value: formatNumber(total.trips), hint: total.trips > 1 ? 'allers-retours' : 'aller-retour' },

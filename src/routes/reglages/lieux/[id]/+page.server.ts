@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { PLACE_COLORS } from '#lib/constants.ts';
 import { todayISO } from '#lib/format.ts';
-import { bool, color, date, FormError, intId, required, str, time } from '#lib/server/forms.ts';
+import { bool, color, date, FormError, intId, required, str, time, usualDay } from '#lib/server/forms.ts';
 import { createPlace, deletePlace, getPlace, listPlaces, placeUsage, setArchived, updatePlace, type PlaceInput } from '#lib/server/places.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -26,7 +26,8 @@ function read(data: FormData): PlaceInput {
 		fixedMinutes: time(data, 'fixed', 'Durée'),
 		kmOneWay: Number(km || 0),
 		stayOnSite: bool(data, 'stayOnSite'),
-		voucher: bool(data, 'voucher')
+		voucher: bool(data, 'voucher'),
+		...(usualDay(data) ?? { amStart: null, amEnd: null, pmStart: null, pmEnd: null })
 	};
 }
 

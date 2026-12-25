@@ -4,7 +4,7 @@
 	import FieldError from '#lib/components/FieldError.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { enhanced } from '#lib/forms.ts';
-	import { formatDate, formatGap, formatMonthName, formatNumber, toTime } from '#lib/format.ts';
+	import { formatDate, formatDuration, formatGap, formatMonthName, formatNumber, toTime } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -23,7 +23,7 @@
 	<a href="/annee/soldes?periode={data.offset + 1}" class="btn-ghost px-2.5" aria-label="Période suivante"><ChevronRight class="size-5" /></a>
 </div>
 
-<div class="grid gap-4 lg:grid-cols-3">
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 	{#each data.leave as l (l.kind)}
 		<section class="card p-4 sm:p-5">
 			<h2 class="font-semibold">{LEAVE_LABELS[l.kind]}</h2>
@@ -50,11 +50,20 @@
 			<p class="text-xs text-slate-500 dark:text-slate-400">depuis le {formatDate(data.hours.from)}</p>
 			<p class="mt-3 text-2xl font-semibold tracking-tight">{formatGap(data.hours.minutes)}</p>
 			<p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{data.hours.minutes >= 0 ? 'faites en plus de la durée prévue' : 'en moins que la durée prévue'}</p>
+			{#if data.hours.recup.taken || data.hours.recup.planned}
+				<dl class="mt-3 grid grid-cols-[1fr_auto] gap-y-1 text-sm">
+					<dt class="text-slate-600 dark:text-slate-300">Récups prises, déjà retirées</dt><dd class="text-right">{formatDuration(data.hours.recup.taken)}</dd>
+					{#if data.hours.recup.planned}
+						<dt class="text-slate-600 dark:text-slate-300">Récups prévues</dt><dd class="text-right">{formatDuration(data.hours.recup.planned)}</dd>
+						<dt class="text-slate-600 dark:text-slate-300">Compteur après</dt><dd class="text-right font-medium">{formatGap(data.hours.minutes - data.hours.recup.planned)}</dd>
+					{/if}
+				</dl>
+			{/if}
 			{#if data.hours.missing}
 				<p class="mt-3 flex gap-2 text-sm text-amber-700 dark:text-amber-400"><CircleAlert class="mt-0.5 size-4 shrink-0" /> {data.hours.missing} jour{data.hours.missing > 1 ? 's' : ''} à compléter, pas encore compté{data.hours.missing > 1 ? 's' : ''}.</p>
 			{/if}
 		{:else}
-			<p class="mt-3 text-sm text-slate-500 dark:text-slate-400">Indique ta durée de travail par semaine plus bas pour suivre l’écart.</p>
+			<p class="mt-3 text-sm text-slate-500 dark:text-slate-400">Indique ton temps de travail par jour plus bas pour suivre l’écart.</p>
 		{/if}
 	</section>
 </div>
@@ -84,17 +93,17 @@
 	{/key}
 
 	<form method="POST" action="?/heures&periode={data.offset}" class="card space-y-5 p-4 text-sm sm:p-6" {@attach keep()}>
-		<h2 class="text-base font-semibold">Durée de travail</h2>
+		<h2 class="text-base font-semibold">Temps de travail d’une journée</h2>
 		<div>
 			<div class="space-y-3">
 				{#each [...b.weekly, null] as w, i (w?.from ?? `nouvelle-${b.weekly.length}`)}
 					<div class="grid grid-cols-2 gap-3">
-						<label class="text-slate-600 dark:text-slate-300">{w ? 'Par semaine' : i ? 'Nouvelle durée' : 'Par semaine'}<input name="weekly" class="input mt-1" value={w ? toTime(w.minutes) : ''} placeholder="35:00" /></label>
+						<label class="text-slate-600 dark:text-slate-300">{w || !i ? 'Par jour' : 'Nouvelle durée'}<input name="daily" class="input mt-1" value={w ? toTime(Math.round(w.minutes / 5)) : ''} placeholder="7:00" />{#if w}<span class="mt-1 block text-xs">soit {formatDuration(w.minutes)} par semaine</span>{/if}</label>
 						<label class="text-slate-600 dark:text-slate-300">À partir du<input type="date" name="from" class="input mt-1" value={w?.from ?? ''} /></label>
 					</div>
 				{/each}
 			</div>
-			<FieldError error={errorIn('heures')} field="weekly" />
+			<FieldError error={errorIn('heures')} field="daily" />
 			<p class="mt-2 text-slate-500 dark:text-slate-400">Le compteur démarre à la première date. Efface une durée pour la retirer.</p>
 		</div>
 		<div>
@@ -103,7 +112,7 @@
 			<p class="mt-1 text-slate-500 dark:text-slate-400">Heures déjà en plus à cette date, ou en moins avec un signe « - ».</p>
 			<FieldError error={errorIn('heures')} field="opening" />
 		</div>
-		<p class="text-slate-500 dark:text-slate-400">Congés, RTT, maladie et fériés ne changent pas le compteur. Pour utiliser tes heures en plus, pose une « Récupération ».</p>
+		<p class="text-slate-500 dark:text-slate-400">Congés, RTT, maladie et fériés ne changent pas le compteur. Une « Récup d’heures » en retire le temps d’une journée, ou la moitié pour une demi-journée.</p>
 		{@render submit('heures')}
 	</form>
 </div>

@@ -16,7 +16,12 @@ export const places = sqliteTable('places', {
 	/** On reste sur place entre deux jours consécutifs (hôtel) */
 	stayOnSite: integer('stay_on_site', { mode: 'boolean' }).notNull().default(false),
 	voucher: integer('voucher', { mode: 'boolean' }).notNull().default(false),
-	archived: integer('archived', { mode: 'boolean' }).notNull().default(false)
+	archived: integer('archived', { mode: 'boolean' }).notNull().default(false),
+	/** Horaires habituels du lieu ; vides : ceux des règles de calcul */
+	amStart: integer('am_start'),
+	amEnd: integer('am_end'),
+	pmStart: integer('pm_start'),
+	pmEnd: integer('pm_end')
 });
 
 export const days = sqliteTable(

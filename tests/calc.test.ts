@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_RULES, summarize, viewDay, type DayEntry, type Place } from '#lib/calc.ts';
+import { DEFAULT_RULES, summarize, usualHours, viewDay, type DayEntry, type Place } from '#lib/calc.ts';
 import { addDays, lastDay, parseTime, weekNumber } from '#lib/format.ts';
 import { easter, holidayName } from '#lib/holidays.ts';
 
@@ -55,4 +55,11 @@ test('calendrier', () => {
 	assert.equal(lastDay('2028-02'), '2028-02-29');
 	assert.equal(addDays('2026-12-31', 1), '2027-01-01');
 	assert.deepEqual([weekNumber('2026-01-01'), weekNumber('2026-12-31'), weekNumber('2027-01-03'), weekNumber('2027-01-04')], [1, 53, 53, 1]);
+});
+
+test('horaires habituels : ceux du lieu, sinon ceux des règles', () => {
+	const own = { amStart: 510, amEnd: 750, pmStart: 810, pmEnd: 1050 };
+	assert.deepEqual(usualHours(DEFAULT_RULES, place(own)), own);
+	assert.equal(usualHours(DEFAULT_RULES, place({})).amStart, 480);
+	assert.equal(usualHours(DEFAULT_RULES, null).pmEnd, 1020);
 });

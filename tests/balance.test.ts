@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { countLeave, dayGap, DEFAULT_BALANCES, gap, leavePeriod, rightsFor, type Balances } from '#lib/balance.ts';
+import { countLeave, countRecup, dayGap, DEFAULT_BALANCES, gap, leavePeriod, rightsFor, type Balances } from '#lib/balance.ts';
 import { DEFAULT_RULES, summarize, viewDay, type DayEntry, type Place } from '#lib/calc.ts';
 import { addDays } from '#lib/format.ts';
 
@@ -61,4 +61,18 @@ test('écart : la journée en cours attend la dernière heure', () => {
 test('écart : changement de durée en cours d’année', () => {
 	const b = { ...b35, weekly: [...b35.weekly, { from: '2026-07-01', minutes: 2340 }] };
 	assert.deepEqual([dayGap(work('2026-06-30', 480), b, '2026-12-31'), dayGap(work('2026-07-01', 480), b, '2026-12-31')], [60, 12]);
+});
+
+test('récup d’heures : une journée ou une demie, prise ou prévue', () => {
+	const days = [day('2026-01-06', { status: 'recup' }), work('2026-01-07', 210, { half: 'recup' }), day('2026-01-13', { status: 'recup' }), day('2026-05-01', { status: 'recup' }), day('2026-01-02', { status: 'recup' })];
+	// Le 1er mai est férié, le 2 janvier précède le suivi
+	assert.deepEqual(countRecup(days, b35, '2026-01-10'), { taken: 630, planned: 420 });
+	assert.equal(gap(days, b35, '2026-01-10'), -630);
+});
+
+test('congés d’ancienneté : comptés à part, sans effet sur le compteur', () => {
+	const days = [day('2026-01-06', { status: 'anciennete' }), work('2026-01-07', 210, { half: 'anciennete' })];
+	assert.equal(countLeave(days, 'anciennete', '2026-01-01', '2026-01-31', false).taken, 1.5);
+	assert.equal(countLeave(days, 'conges', '2026-01-01', '2026-01-31', true).taken, 0);
+	assert.deepEqual([summarize(days).seniority, summarize(days).leave, gap(days, b35, '2026-01-31')], [1.5, 0, 0]);
 });

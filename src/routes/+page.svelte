@@ -47,7 +47,7 @@
 	{/if}
 
 	<div class="grid items-start gap-4 grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-		<section class="card p-4 sm:p-6"><DayForm day={data.day} places={data.places} rules={data.rules} back="/" /></section>
+		<section class="card p-4 sm:p-6"><DayForm day={data.day} places={data.places} rules={data.rules} recup={data.recup} back="/" /></section>
 
 		<section class="card p-4 sm:p-6">
 			<div class="mb-2 flex items-baseline justify-between">

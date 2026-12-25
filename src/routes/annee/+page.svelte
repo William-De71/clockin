@@ -9,13 +9,14 @@
 
 	let { data }: PageProps = $props();
 	const year = $derived(Number(data.year));
-	// RTT, maladie, récupération et écart : seulement s'ils servent
+	// Ancienneté, RTT, maladie, récupération et écart : seulement s'ils servent
 	type Row = Summary & { gap: number | null };
 	const COLUMNS = $derived<{ label: string; value: (s: Row) => string }[]>([
 		{ label: 'Théoriques', value: (s) => String(s.theoretical) },
 		{ label: 'Travaillés', value: (s) => String(s.worked) },
 		{ label: 'Télétravail', value: (s) => String(s.remote) },
 		{ label: 'Congés', value: (s) => formatNumber(s.leave) },
+		...(data.total.seniority ? [{ label: 'Ancienneté', value: (s: Summary) => formatNumber(s.seniority) }] : []),
 		...(data.total.rtt ? [{ label: 'RTT', value: (s: Summary) => formatNumber(s.rtt) }] : []),
 		...(data.total.recup ? [{ label: 'Récup.', value: (s: Summary) => formatNumber(s.recup) }] : []),
 		...(data.total.sick ? [{ label: 'Maladie', value: (s: Summary) => formatNumber(s.sick) }] : []),

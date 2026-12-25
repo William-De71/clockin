@@ -51,17 +51,19 @@ export const actions: Actions = {
 	}),
 	heures: save('heures', (data, b) => {
 		const from = data.getAll('from').map(String);
-		const minutes = data.getAll('weekly').map(String);
+		const minutes = data.getAll('daily').map(String);
 		const weekly: Balances['weekly'] = [];
 		for (const [i, text] of minutes.entries()) {
 			if (!text.trim()) continue; // durée effacée : ligne retirée
 			const one = new FormData();
-			one.set('weekly', text);
-			const value = duration(one, 'weekly', 'Durée par semaine')!;
-			if (value > 7 * 1440) throw new FormError('weekly', 'Durée par semaine : trop longue.');
-			if (!isDate(from[i] ?? '')) throw new FormError('weekly', 'Indique la date de début de chaque durée.');
-			if (weekly.some((w) => w.from === from[i])) throw new FormError('weekly', 'Deux durées commencent le même jour.');
-			weekly.push({ from: from[i], minutes: value });
+			one.set('daily', text);
+			const value = duration(one, 'daily', 'Temps de travail par jour')!;
+			if (value < 1 || value > 1440) throw new FormError('daily', 'Temps de travail par jour : durée invalide (ex. 7:00).');
+			if (!isDate(from[i] ?? '')) throw new FormError('daily', 'Indique la date de début de chaque durée.');
+			if (weekly.some((w) => w.from === from[i])) throw new FormError('daily', 'Deux durées commencent le même jour.');
+			// Une semaine qui ne se divise pas par cinq est affichée arrondie : la garder si rien ne change
+			const same = b.weekly.find((w) => w.from === from[i] && Math.round(w.minutes / 5) === value);
+			weekly.push({ from: from[i], minutes: same?.minutes ?? value * 5 });
 		}
 		return { ...b, weekly: weekly.sort((x, y) => x.from.localeCompare(y.from)), opening: duration(data, 'opening', 'Compteur au départ', true) ?? 0 };
 	})

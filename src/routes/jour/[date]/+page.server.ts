@@ -1,5 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { isDate, todayISO } from '#lib/format.ts';
+import { recupInfo } from '#lib/server/balances.ts';
 import { readDay } from '#lib/server/dayForm.ts';
 import { deleteDay, getDay, saveDay } from '#lib/server/days.ts';
 import { FormError, str } from '#lib/server/forms.ts';
@@ -19,6 +20,7 @@ export const load: PageServerLoad = ({ params, url }) => {
 		day,
 		places: listPlaces().filter((p) => !p.archived || p.id === day.placeId),
 		rules: getRules(),
+		recup: recupInfo(date),
 		back: backTo(url.searchParams.get('retour'), date)
 	};
 };

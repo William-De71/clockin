@@ -144,7 +144,7 @@ DATABASE_PATH=data/demo.db PORT=3010 node server.js   # http://localhost:3010
 ### Format du tableur
 
 Une ligne par jour, avec une vraie date et les colonnes « Date », « Lieu travail »,
-« Statut » (Congés, RTT, Récup, Maladie, Férié, Absent, Fermé), « Matin » et « Après midi » (début et
+« Statut » (Congés, CA ou Ancienneté, RTT, Récup, Maladie, Férié, Absent, Fermé), « Matin » et « Après midi » (début et
 fin côte à côte). « Total (HH:MM) », « Ticket restaurant » et « Trajet » sont
 facultatives : elles servent à déduire les réglages de chaque lieu.
 
@@ -157,8 +157,9 @@ facultatives : elles servent à déduire les réglages de chaque lieu.
 - **Mois** : indicateurs, détail par semaine, export CSV. « Remplir une période »
   pose des congés ou du télétravail sur plusieurs jours.
 - **Année** : totaux, graphique, répartition par lieu, tableau des douze mois.
-- **Congés et heures** (depuis Année) : jours de congés et de RTT restants, compteur
-  d'heures par rapport à la durée de travail prévue.
+- **Congés et heures** (depuis Année) : jours de congés, de congés
+  d'ancienneté et de RTT restants, temps de travail d'une journée, compteur d'heures et
+  récups prises ou prévues.
 - **Frais réels** (depuis Année) : montants à reporter dans la déclaration de
   revenus et rapport PDF, pour l'année choisie.
 - **Réglages** : lieux, règles de calcul, import, sauvegardes, HTTPS, mises à jour.
@@ -171,10 +172,11 @@ facultatives : elles servent à déduire les réglages de chaque lieu.
 | Ticket restaurant | lieu qui y donne droit et durée ≥ seuil (5 h par défaut) |
 | Trajet | un aller et un retour par jour, saisi avec ou sans horaires ; « je dors sur place » : un seul aller-retour pour des jours qui se suivent |
 | Week-end | ni ticket ni trajet, sauf réglage contraire |
+| Horaires habituels | ceux du lieu s'il en a (télétravail), sinon ceux des règles de calcul |
 | Pointage | un moment non demandé prend l'horaire habituel ; un moment oublié aussi, avec un message |
 | Demi-journée d'absence | posée sur un jour travaillé : compte 0,5 jour |
-| Congés et RTT | droits + report − jours pris − jours prévus, par période (congés dès juin, RTT dès janvier, réglable) ; fériés non décomptés ; congés en jours ouvrés, ou ouvrables avec les samedis |
-| Écart d'heures | heures faites − durée par semaine ÷ 5 par jour ; rien n'est dû un jour de congé, RTT, maladie, férié, absence ou fermeture ; une récupération est retirée du compteur ; un jour non saisi ne compte pas |
+| Congés, ancienneté et RTT | droits + report − jours pris − jours prévus, par période (congés et ancienneté dès juin, RTT dès janvier, réglable) ; fériés non décomptés ; congés en jours ouvrés, ou ouvrables avec les samedis (l'ancienneté reste en jours ouvrés) |
+| Écart d'heures | heures faites − temps de travail d'une journée ; rien n'est dû un jour de congé, ancienneté, RTT, maladie, férié, absence ou fermeture ; une récup d'heures retire du compteur une journée de travail, ou une demie ; un jour non saisi ne compte pas |
 | Jours théoriques | lundi à vendredi, moins les fériés (France métropolitaine) |
 | Jour férié | posé tout seul si le jour est vide ; s'il est travaillé, il compte comme un jour normal |
 

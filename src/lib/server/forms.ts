@@ -27,6 +27,20 @@ export function time(data: FormData, key: string, label: string) {
 	return minutes;
 }
 
+/** Les quatre heures d'une journée habituelle ; null si tout est vide. */
+export function usualDay(data: FormData) {
+	const hours = {
+		amStart: time(data, 'amStart', 'Début du matin'),
+		amEnd: time(data, 'amEnd', 'Fin du matin'),
+		pmStart: time(data, 'pmStart', 'Début de l’après-midi'),
+		pmEnd: time(data, 'pmEnd', 'Fin de l’après-midi')
+	};
+	const order = Object.values(hours);
+	if (order.every((v) => v === null)) return null;
+	if (order.some((v, i) => v === null || (i > 0 && v < order[i - 1]!))) throw new FormError('hours', 'Indique quatre heures dans l’ordre de la journée.');
+	return hours;
+}
+
 /** Durée « 35 », « 35:30 », « 35 h 30 » ou « 37,5 » en minutes, avec un signe si `signed` ; null si vide. */
 export function duration(data: FormData, key: string, label: string, signed = false) {
 	const raw = str(data, key).replace(/\s/g, '').replace('−', '-');

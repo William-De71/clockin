@@ -11,6 +11,12 @@
 	const p = $derived(data.place);
 	const error = $derived(form?.error);
 	let scope = $state('tout');
+	const FIELDS = [
+		{ key: 'amStart', label: 'Arrivée' },
+		{ key: 'amEnd', label: 'Pause' },
+		{ key: 'pmStart', label: 'Reprise' },
+		{ key: 'pmEnd', label: 'Départ' }
+	] as const;
 </script>
 
 <PageHeader title={p ? p.name : 'Nouveau lieu'} back="/reglages/lieux" />
@@ -25,12 +31,20 @@
 			<FieldError {error} field="km" />
 		</div>
 		<div>
-			<label class="label" for="fixed">Durée par défaut</label>
+			<label class="label" for="fixed">Temps de travail par jour ici</label>
 			<input id="fixed" type="time" name="fixed" class="input" value={toTime(p?.fixedMinutes)} />
-			<p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Comptée si aucun horaire n’est saisi. Vide : horaires obligatoires.</p>
+			<p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Compté si aucun horaire n’est saisi, par exemple en télétravail. Vide : horaires obligatoires.</p>
 			<FieldError {error} field="fixed" />
 		</div>
 	</div>
+	<fieldset>
+		<legend class="label">Horaires habituels ici</legend>
+		<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+			{#each FIELDS as f (f.key)}<label class="text-sm text-slate-600 dark:text-slate-300">{f.label}<input type="time" name={f.key} class="input mt-1" value={toTime(p?.[f.key])} /></label>{/each}
+		</div>
+		<p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Vides : ceux des <a href="/reglages/regles" class="underline">règles de calcul</a>.</p>
+		<FieldError {error} field="hours" />
+	</fieldset>
 	<div class="space-y-3 text-sm">
 		<label class="flex items-center gap-2"><input type="checkbox" name="remote" checked={p?.remote} class="rounded text-brand-600" /> C’est du télétravail</label>
 		<label class="flex items-center gap-2"><input type="checkbox" name="voucher" checked={p?.voucher} class="rounded text-brand-600" /> Donne droit à un ticket restaurant</label>

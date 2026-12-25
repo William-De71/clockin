@@ -1,17 +1,19 @@
 <script lang="ts">
 	// Saisie d'une journée : un lieu ou un statut, les horaires, avec le total en direct.
 	import { Check, Eraser, Wand2 } from '@lucide/svelte';
-	import { dayMinutes, type DayView, type Place, type Rules } from '#lib/calc.ts';
+	import { dayMinutes, usualHours, type DayView, type Place, type Rules } from '#lib/calc.ts';
 	import { HALF_STATUSES, STATUS_COLORS, STATUS_LABELS, STATUSES, type HalfStatus } from '#lib/constants.ts';
 	import { enhanced } from '#lib/forms.ts';
-	import { formatDecimal, formatDuration, parseTime, toTime } from '#lib/format.ts';
+	import { formatDecimal, formatDuration, formatGap, parseTime, toTime } from '#lib/format.ts';
+	import type { RecupInfo } from '#lib/server/balances.ts';
 
 	let {
 		day,
 		places,
 		rules,
+		recup,
 		back
-	}: { day: DayView; places: Place[]; rules: Rules; back: string } = $props();
+	}: { day: DayView; places: Place[]; rules: Rules; recup: RecupInfo; back: string } = $props();
 
 	// Repartent de la valeur enregistrée quand la journée affichée change
 	let choice = $derived(day.placeId ? `lieu:${day.placeId}` : day.status ? `statut:${day.status}` : '');
@@ -30,11 +32,15 @@
 	const empty = $derived(!amStart && !amEnd && !pmStart && !pmEnd);
 	const minutes = $derived(dayMinutes({ ...hours, overrideMinutes: parseTime(override), half: half || null }, place));
 
+	/** Part de la journée prise en récup */
+	const recupPart = $derived(day.weekend || day.holiday ? 0 : choice === 'statut:recup' ? 1 : place && half === 'recup' ? 0.5 : 0);
+
 	function usual() {
-		amStart = toTime(rules.amStart);
-		amEnd = toTime(rules.amEnd);
-		pmStart = toTime(rules.pmStart);
-		pmEnd = toTime(rules.pmEnd);
+		const h = usualHours(rules, place);
+		amStart = toTime(h.amStart);
+		amEnd = toTime(h.amEnd);
+		pmStart = toTime(h.pmStart);
+		pmEnd = toTime(h.pmEnd);
 	}
 </script>
 
@@ -115,6 +121,16 @@
 				</div>
 			</details>
 		{/if}
+	{/if}
+
+	{#if recupPart}
+		<p class="text-sm text-slate-600 dark:text-slate-300">
+			{#if recup.daily === null}
+				Pour que la récup soit retirée du compteur, <a href="/annee/soldes" class="underline">indique ton temps de travail par jour</a>.
+			{:else}
+				{recupPart === 1 ? 'Journée' : 'Demi-journée'} de récup : {formatDuration(Math.round(recup.daily * recupPart))} à prendre sur ton compteur{recup.counter === null ? '' : ` (${formatGap(recup.counter)} aujourd’hui)`}.
+			{/if}
+		</p>
 	{/if}
 
 	<div>

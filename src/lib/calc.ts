@@ -11,7 +11,10 @@ import { isWeekend } from './format.ts';
 import { holidayName } from './holidays.ts';
 import { MOMENTS, type Moment } from './punch.ts';
 
-export type Place = {
+export type Hours = { amStart: number | null; amEnd: number | null; pmStart: number | null; pmEnd: number | null };
+
+/** Les heures d'un lieu sont ses horaires habituels ; absentes, ceux des règles s'appliquent */
+export type Place = Partial<Hours> & {
 	id: number;
 	name: string;
 	color: string;
@@ -22,8 +25,6 @@ export type Place = {
 	voucher: boolean;
 	archived: boolean;
 };
-
-export type Hours = { amStart: number | null; amEnd: number | null; pmStart: number | null; pmEnd: number | null };
 
 export type DayEntry = Hours & {
 	date: string;
@@ -40,6 +41,12 @@ export type DayEntry = Hours & {
 export type Rules = Hours & { voucherMinutes: number; weekendCounts: boolean; /** Moments à pointer ; les autres prennent l'horaire habituel */ punches: Moment[] };
 
 export const DEFAULT_RULES: Rules = { voucherMinutes: 300, weekendCounts: false, punches: [...MOMENTS], amStart: 480, amEnd: 720, pmStart: 780, pmEnd: 1020 };
+
+/** Horaires habituels d'une journée : ceux du lieu s'il en a, sinon ceux des règles. */
+export function usualHours(rules: Hours, place: Partial<Hours> | null | undefined): Record<Moment, number> {
+	const from = place && MOMENTS.every((m) => place[m] != null) ? place : rules;
+	return Object.fromEntries(MOMENTS.map((m) => [m, from[m] ?? DEFAULT_RULES[m]!])) as Record<Moment, number>;
+}
 
 /** Durée entre deux heures ; passe minuit si la fin est avant le début. */
 export const span = (start: number | null, end: number | null) => (start === null || end === null ? 0 : (end - start + 1440) % 1440);
@@ -115,6 +122,7 @@ export type Summary = {
 	worked: number;
 	remote: number;
 	leave: number;
+	seniority: number;
 	rtt: number;
 	recup: number;
 	sick: number;
@@ -126,13 +134,14 @@ export type Summary = {
 };
 
 export function summarize(days: DayView[]): Summary {
-	const s: Summary = { theoretical: 0, worked: 0, remote: 0, leave: 0, rtt: 0, recup: 0, sick: 0, absent: 0, minutes: 0, vouchers: 0, trips: 0, km: 0 };
+	const s: Summary = { theoretical: 0, worked: 0, remote: 0, leave: 0, seniority: 0, rtt: 0, recup: 0, sick: 0, absent: 0, minutes: 0, vouchers: 0, trips: 0, km: 0 };
 	for (const d of days) {
 		if (!d.weekend && d.effectiveStatus !== 'ferie') s.theoretical++;
 		if (d.minutes > 0) s.worked++;
 		if (d.place?.remote) s.remote++;
 		const [off, part] = d.half ? [d.half, 0.5] : [d.status, 1];
 		if (off === 'conges') s.leave += part;
+		if (off === 'anciennete') s.seniority += part;
 		if (off === 'rtt') s.rtt += part;
 		if (off === 'recup') s.recup += part;
 		if (off === 'maladie') s.sick += part;

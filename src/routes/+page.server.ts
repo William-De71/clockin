@@ -1,8 +1,8 @@
 import { fail } from '@sveltejs/kit';
-import { DEFAULT_RULES } from '#lib/calc.ts';
+import { usualHours } from '#lib/calc.ts';
 import { addDays, mondayOf, todayISO, toTime } from '#lib/format.ts';
 import { applyPunch, canPunch, MOMENT_LABELS, MOMENTS } from '#lib/punch.ts';
-import { balanceSummary } from '#lib/server/balances.ts';
+import { balanceSummary, recupInfo } from '#lib/server/balances.ts';
 import { getDay, getDays, getMonth, missingDays, saveDay, suggestPlace } from '#lib/server/days.ts';
 import { FormError, intId, oneOf, str } from '#lib/server/forms.ts';
 import { activePlaces, getPlace, listPlaces } from '#lib/server/places.ts';
@@ -20,6 +20,7 @@ export const load: PageServerLoad = () => {
 		suggested: day.placeId ? null : suggestPlace(today),
 		ready: activePlaces().length > 0,
 		rules: getRules(),
+		recup: recupInfo(today),
 		week: getDays(monday, addDays(monday, 6)),
 		month: getMonth(today.slice(0, 7)).total,
 		balances: balanceSummary(),
@@ -39,11 +40,11 @@ export const actions: Actions = {
 			const moment = oneOf(data, 'moment', MOMENTS, 'Pointage');
 			const placeId = day.placeId ?? intId(str(data, 'place'));
 			if (day.status) throw new FormError('moment', 'Cette journée a déjà un statut : change-la dans la saisie.');
-			if (!placeId || !getPlace(placeId)) throw new FormError('moment', 'Choisis d’abord un lieu de travail.');
+			const place = placeId ? getPlace(placeId) : null;
+			if (!placeId || !place) throw new FormError('moment', 'Choisis d’abord un lieu de travail.');
 			if (!canPunch(day, moment)) throw new FormError('moment', `${MOMENT_LABELS[moment].label} est déjà passé : corrige l’heure dans la saisie.`);
 			if (MOMENTS.some((m) => day[m] !== null && day[m] > now)) throw new FormError('moment', 'Une heure notée aujourd’hui est après l’heure actuelle : corrige-la dans la saisie.');
-			const usual = Object.fromEntries(MOMENTS.map((m) => [m, rules[m] ?? DEFAULT_RULES[m]!])) as Record<(typeof MOMENTS)[number], number>;
-			const { hours, guessed } = applyPunch(day, moment, now, rules.punches, usual);
+			const { hours, guessed } = applyPunch(day, moment, now, rules.punches, usualHours(rules, place));
 			saveDay({ date: day.date, placeId, status: null, overrideMinutes: day.overrideMinutes, note: day.note, ...hours });
 			const forgotten = guessed.map((m) => `${MOMENT_LABELS[m].label.toLowerCase()} ${toTime(hours[m])}`).join(', ');
 			return { punched: `Pointé à ${toTime(now)}.${forgotten ? ` Non pointé, horaire habituel noté : ${forgotten}. Corrige-le plus bas si besoin.` : ''}` };

@@ -49,7 +49,7 @@ function* readRows(table: string): Generator<Cell[]> {
 	}
 }
 
-const STATUS_BY_TEXT: Record<string, Status> = { CONGES: 'conges', CONGE: 'conges', FERIE: 'ferie', ABSENT: 'absent', RTT: 'rtt', RECUP: 'recup', RECUPERATION: 'recup', MALADIE: 'maladie', FERME: 'ferme' };
+const STATUS_BY_TEXT: Record<string, Status> = { CONGES: 'conges', CONGE: 'conges', CA: 'anciennete', ANCIENNETE: 'anciennete', 'CONGES ANCIENNETE': 'anciennete', "CONGES D'ANCIENNETE": 'anciennete', 'CONGES D’ANCIENNETE': 'anciennete', FERIE: 'ferie', ABSENT: 'absent', RTT: 'rtt', RECUP: 'recup', RECUPERATION: 'recup', MALADIE: 'maladie', FERME: 'ferme' };
 
 /** Valeur la plus fréquente */
 function mode(values: number[]) {
