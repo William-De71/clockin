@@ -76,3 +76,17 @@ test('congés d’ancienneté : comptés à part, sans effet sur le compteur', (
 	assert.equal(countLeave(days, 'conges', '2026-01-01', '2026-01-31', true).taken, 0);
 	assert.deepEqual([summarize(days).seniority, summarize(days).leave, gap(days, b35, '2026-01-31')], [1.5, 0, 0]);
 });
+
+test('férié : posé tout seul sur un télétravail sans horaires', () => {
+	const home: Place = { ...office, remote: true, fixedMinutes: 462 };
+	const at = (date: string, e: Partial<DayEntry> = {}) =>
+		viewDay(date, { date, placeId: 1, status: null, amStart: null, amEnd: null, pmStart: null, pmEnd: null, overrideMinutes: null, note: '', ...e }, home, null, null, DEFAULT_RULES);
+	const b = { ...DEFAULT_BALANCES, weekly: [{ from: '2026-01-01', minutes: 2310 }] };
+	// Semaine du 9 novembre 2026, le mercredi 11 est l'Armistice
+	const week = [450, null, null, 480, null].map((m, i) => at(addDays('2026-11-09', i), { overrideMinutes: m }));
+	assert.deepEqual([week[2].effectiveStatus, week[2].placeId, week[2].minutes], ['ferie', null, 0]);
+	const s = summarize(week);
+	assert.deepEqual([s.minutes, s.theoretical, s.remote, gap(week, b, '2026-12-31')], [1854, 4, 4, 6]);
+	// Vraiment travaillé : tout est en plus
+	assert.equal(dayGap(at('2026-11-11', { amStart: 480, amEnd: 720 }), b, '2026-12-31'), 240);
+});

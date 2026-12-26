@@ -4,6 +4,7 @@
 //  - ticket restaurant : lieu qui y donne droit et durée au moins égale au seuil ;
 //  - trajet : un aller et un retour par jour travaillé sur place. Sur un lieu où
 //    l'on reste dormir, l'aller ne compte que le premier jour, le retour le dernier ;
+//  - jour férié : posé tout seul si le jour est vide, ou en télétravail sans horaires ;
 //  - ni ticket ni trajet le week-end, sauf réglage contraire.
 // Utilisé par le serveur et, pour l'aperçu en direct, par le formulaire.
 import type { HalfStatus, Status } from './constants.ts';
@@ -60,6 +61,10 @@ export function dayMinutes(entry: Hours & { overrideMinutes: number | null; half
 	return span(entry.amStart, entry.amEnd) + span(entry.pmStart, entry.pmEnd);
 }
 
+/** Télétravail noté un jour férié sans horaire ni durée imposée : la journée reste fériée. */
+export const staysHoliday = (holiday: string | null, entry: Hours & { overrideMinutes: number | null }, place: Pick<Place, 'remote'> | null) =>
+	holiday !== null && place !== null && place.remote && !hasHours(entry) && entry.overrideMinutes === null;
+
 export type DayView = DayEntry & {
 	mealPrice: number | null;
 	half: HalfStatus | null;
@@ -80,13 +85,15 @@ export type DayView = DayEntry & {
 export function viewDay(
 	date: string,
 	entry: DayEntry | undefined,
-	place: Place | null,
+	entered: Place | null,
 	previousPlaceId: number | null,
 	nextPlaceId: number | null,
 	rules: Rules
 ): DayView {
 	const weekend = isWeekend(date);
 	const holiday = holidayName(date);
+	const kept = entry !== undefined && staysHoliday(holiday, entry, entered);
+	const place = kept ? null : entered;
 	const minutes = entry ? dayMinutes(entry, place) : 0;
 	const counts = place !== null && (!weekend || rules.weekendCounts);
 	const travels = counts && place.kmOneWay > 0;
@@ -94,7 +101,7 @@ export function viewDay(
 	const back = travels && !(place.stayOnSite && nextPlaceId === place.id);
 	return {
 		date,
-		placeId: entry?.placeId ?? null,
+		placeId: kept ? null : (entry?.placeId ?? null),
 		status: entry?.status ?? null,
 		amStart: entry?.amStart ?? null,
 		amEnd: entry?.amEnd ?? null,

@@ -178,7 +178,7 @@ facultatives : elles servent à déduire les réglages de chaque lieu.
 | Congés, ancienneté et RTT | droits + report − jours pris − jours prévus, par période (congés et ancienneté dès juin, RTT dès janvier, réglable) ; fériés non décomptés ; congés en jours ouvrés, ou ouvrables avec les samedis (l'ancienneté reste en jours ouvrés) |
 | Écart d'heures | heures faites − temps de travail d'une journée ; rien n'est dû un jour de congé, ancienneté, RTT, maladie, férié, absence ou fermeture ; une récup d'heures retire du compteur une journée de travail, ou une demie ; un jour non saisi ne compte pas |
 | Jours théoriques | lundi à vendredi, moins les fériés (France métropolitaine) |
-| Jour férié | posé tout seul si le jour est vide ; s'il est travaillé, il compte comme un jour normal |
+| Jour férié | posé tout seul si le jour est vide, ou en télétravail sans horaires ; s'il est travaillé (horaires ou durée saisis), les heures comptent entièrement en plus |
 
 Les totaux sont recalculés à chaque affichage. Pour un changement (nouvelle
 distance, nouvelle durée de télétravail), choisis « À partir du » dans la fiche du

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Saisie d'une journée : un lieu ou un statut, les horaires, avec le total en direct.
 	import { Check, Eraser, Wand2 } from '@lucide/svelte';
-	import { dayMinutes, usualHours, type DayView, type Place, type Rules } from '#lib/calc.ts';
+	import { dayMinutes, staysHoliday, usualHours, type DayView, type Place, type Rules } from '#lib/calc.ts';
 	import { HALF_STATUSES, STATUS_COLORS, STATUS_LABELS, STATUSES, type HalfStatus } from '#lib/constants.ts';
 	import { enhanced } from '#lib/forms.ts';
 	import { formatDecimal, formatDuration, formatGap, parseTime, toTime } from '#lib/format.ts';
@@ -16,7 +16,7 @@
 	}: { day: DayView; places: Place[]; rules: Rules; recup: RecupInfo; back: string } = $props();
 
 	// Repartent de la valeur enregistrée quand la journée affichée change
-	let choice = $derived(day.placeId ? `lieu:${day.placeId}` : day.status ? `statut:${day.status}` : '');
+	let choice = $derived(day.placeId ? `lieu:${day.placeId}` : day.effectiveStatus ? `statut:${day.effectiveStatus}` : '');
 	let amStart = $derived(toTime(day.amStart));
 	let amEnd = $derived(toTime(day.amEnd));
 	let pmStart = $derived(toTime(day.pmStart));
@@ -30,7 +30,9 @@
 	const place = $derived(places.find((p) => choice === `lieu:${p.id}`) ?? null);
 	const hours = $derived({ amStart: parseTime(amStart), amEnd: parseTime(amEnd), pmStart: parseTime(pmStart), pmEnd: parseTime(pmEnd) });
 	const empty = $derived(!amStart && !amEnd && !pmStart && !pmEnd);
-	const minutes = $derived(dayMinutes({ ...hours, overrideMinutes: parseTime(override), half: half || null }, place));
+	const entry = $derived({ ...hours, overrideMinutes: parseTime(override), half: half || null });
+	const kept = $derived(staysHoliday(day.holiday, entry, place));
+	const minutes = $derived(kept ? 0 : dayMinutes(entry, place));
 
 	/** Part de la journée prise en récup */
 	const recupPart = $derived(day.weekend || day.holiday ? 0 : choice === 'statut:recup' ? 1 : place && half === 'recup' ? 0.5 : 0);
@@ -96,7 +98,10 @@
 					<button type="button" class="btn-ghost border border-slate-300 dark:border-slate-700" onclick={usual}><Wand2 class="size-4" /> Horaires habituels</button>
 				{/if}
 			</div>
-			{#if empty && place.fixedMinutes !== null}
+			{#if day.holiday}
+				<p class="mt-2 text-sm text-amber-700 dark:text-amber-400">Jour férié ({day.holiday}) : {kept ? 'sans horaires, la journée reste fériée. Saisis-les si tu as vraiment travaillé.' : 'les heures travaillées comptent entièrement en plus.'}</p>
+			{/if}
+			{#if !kept && empty && place.fixedMinutes !== null}
 				<p class="mt-2 text-sm text-slate-500 dark:text-slate-400">Sans horaires, {formatDuration(half ? minutes : place.fixedMinutes)} sont comptées pour ce lieu.</p>
 			{/if}
 		</div>
